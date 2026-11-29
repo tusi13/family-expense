@@ -128,7 +128,7 @@
     <!-- ================= SUMMARY KPI STRIP (2x2 MOBILE, 4-COL DESKTOP) ================= -->
     <div class="bg-slate-900 text-slate-100 border-b border-slate-800 no-print w-full">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+            <div id="kpiSummaryGrid" class="grid grid-cols-2 gap-2 sm:gap-3">
                 <div class="bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
                     <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
                         <i class="fa-solid fa-clock text-amber-400"></i> Pending Admin
@@ -141,13 +141,13 @@
                     </div>
                     <div id="topPaidTotal" class="text-sm sm:text-base font-extrabold text-emerald-300 mt-0.5 truncate">₹0</div>
                 </div>
-                <div class="bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
+                <div id="kpiCardDueBox" class="hidden bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
                     <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
                         <i class="fa-solid fa-credit-card text-indigo-400"></i> Card Due
                     </div>
                     <div id="topCardDueTotal" class="text-sm sm:text-base font-extrabold text-indigo-300 mt-0.5 truncate">₹0</div>
                 </div>
-                <div class="bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
+                <div id="kpiLoanEmiBox" class="hidden bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
                     <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
                         <i class="fa-solid fa-landmark text-rose-400"></i> Monthly EMIs
                     </div>
@@ -172,10 +172,10 @@
                 <i class="fa-solid fa-building-columns"></i> Admin Settlement
                 <span id="pendingBadgeCount" class="hidden bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
             </button>
-            <button onclick="switchTab('creditCards')" id="tab-creditCards" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('creditCards')" id="tab-creditCards" class="tab-btn hidden flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-credit-card"></i> Credit Cards
             </button>
-            <button onclick="switchTab('loans')" id="tab-loans" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('loans')" id="tab-loans" class="tab-btn hidden flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-landmark"></i> Loans & EMI
             </button>
             <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
@@ -623,7 +623,7 @@
 
     <!-- ================= MOBILE FIXED BOTTOM NAVIGATION BAR (< 768px) ================= -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg no-print">
-        <div class="grid grid-cols-6 h-16">
+        <div id="mobileBottomNavGrid" class="grid grid-cols-4 h-16">
             <button onclick="switchTab('addExpense')" id="mob-tab-addExpense" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50/70">
                 <i class="fa-solid fa-plus-circle text-base"></i>
                 <span>Add</span>
@@ -637,11 +637,11 @@
                 <span>Admin</span>
                 <span id="mobPendingBadgeCount" class="hidden absolute top-1.5 right-2 bg-rose-500 text-white text-[9px] font-bold px-1 rounded-full leading-tight">0</span>
             </button>
-            <button onclick="switchTab('creditCards')" id="mob-tab-creditCards" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
+            <button onclick="switchTab('creditCards')" id="mob-tab-creditCards" class="mob-tab-btn hidden flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
                 <i class="fa-solid fa-credit-card text-base"></i>
                 <span>Cards</span>
             </button>
-            <button onclick="switchTab('loans')" id="mob-tab-loans" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
+            <button onclick="switchTab('loans')" id="mob-tab-loans" class="mob-tab-btn hidden flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
                 <i class="fa-solid fa-landmark text-base"></i>
                 <span>Loans</span>
             </button>
@@ -990,6 +990,7 @@
 
         // --- 2. Application State ---
         let isAdminUnlocked = false;
+        let currentActiveTab = 'addExpense';
         let attachedQrBase64 = "";
 
         const MONTH_NAMES = {
@@ -2443,6 +2444,16 @@
             const lockedNotice = document.getElementById('adminLockedNotice');
             const unlockedView = document.getElementById('adminUnlockedView');
 
+            // Admin-only KPI boxes & Navigation Tabs (Credit Cards + Loans & EMI)
+            const kpiGrid = document.getElementById('kpiSummaryGrid');
+            const kpiCardBox = document.getElementById('kpiCardDueBox');
+            const kpiLoanBox = document.getElementById('kpiLoanEmiBox');
+            const tabCards = document.getElementById('tab-creditCards');
+            const tabLoans = document.getElementById('tab-loans');
+            const mobNavGrid = document.getElementById('mobileBottomNavGrid');
+            const mobTabCards = document.getElementById('mob-tab-creditCards');
+            const mobTabLoans = document.getElementById('mob-tab-loans');
+
             if (isAdminUnlocked) {
                 badge.className = "hidden md:flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300";
                 badge.innerHTML = '<i class="fa-solid fa-user-shield mr-1.5 text-amber-600"></i> Admin Mode';
@@ -2451,6 +2462,16 @@
 
                 lockedNotice.classList.add('hidden');
                 unlockedView.classList.remove('hidden');
+
+                // Show Credit Card & Loan KPIs and Tabs in Admin Mode
+                if (kpiGrid) kpiGrid.className = "grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3";
+                if (kpiCardBox) kpiCardBox.classList.remove('hidden');
+                if (kpiLoanBox) kpiLoanBox.classList.remove('hidden');
+                if (tabCards) tabCards.classList.remove('hidden');
+                if (tabLoans) tabLoans.classList.remove('hidden');
+                if (mobNavGrid) mobNavGrid.className = "grid grid-cols-6 h-16";
+                if (mobTabCards) mobTabCards.classList.remove('hidden');
+                if (mobTabLoans) mobTabLoans.classList.remove('hidden');
             } else {
                 badge.className = "hidden md:flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200";
                 badge.innerHTML = '<i class="fa-solid fa-house-user mr-1.5"></i> Family Mode';
@@ -2459,6 +2480,22 @@
 
                 lockedNotice.classList.remove('hidden');
                 unlockedView.classList.add('hidden');
+
+                // Hide Credit Card & Loan KPIs and Tabs in Family Mode
+                if (kpiGrid) kpiGrid.className = "grid grid-cols-2 gap-2 sm:gap-3";
+                if (kpiCardBox) kpiCardBox.classList.add('hidden');
+                if (kpiLoanBox) kpiLoanBox.classList.add('hidden');
+                if (tabCards) tabCards.classList.add('hidden');
+                if (tabLoans) tabLoans.classList.add('hidden');
+                if (mobNavGrid) mobNavGrid.className = "grid grid-cols-4 h-16";
+                if (mobTabCards) mobTabCards.classList.add('hidden');
+                if (mobTabLoans) mobTabLoans.classList.add('hidden');
+
+                // Redirect away if user locked Admin while viewing Credit Cards or Loans
+                if (currentActiveTab === 'creditCards' || currentActiveTab === 'loans') {
+                    switchTab('addExpense');
+                    return;
+                }
             }
 
             renderAllViews();
@@ -2468,25 +2505,35 @@
 
         // --- 17. Navigation Tab Switcher (Desktop & Mobile Bottom Bar) ---
         function switchTab(tabId) {
+            if (!isAdminUnlocked && (tabId === 'creditCards' || tabId === 'loans')) {
+                openAdminPinModal();
+                return;
+            }
+            currentActiveTab = tabId;
+
             document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
             document.getElementById(`sec-${tabId}`).classList.remove('hidden');
 
             // Desktop tab styling
             document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.className = "tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative";
+                const isHidden = btn.classList.contains('hidden');
+                btn.className = `tab-btn ${isHidden ? 'hidden ' : ''}flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative`;
             });
             const activeDesktopBtn = document.getElementById(`tab-${tabId}`);
             if (activeDesktopBtn) {
-                activeDesktopBtn.className = "tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm relative";
+                const isHidden = activeDesktopBtn.classList.contains('hidden');
+                activeDesktopBtn.className = `tab-btn ${isHidden ? 'hidden ' : ''}flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm relative`;
             }
 
             // Mobile bottom bar styling
             document.querySelectorAll('.mob-tab-btn').forEach(btn => {
-                btn.className = "mob-tab-btn relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900";
+                const isHidden = btn.classList.contains('hidden');
+                btn.className = `mob-tab-btn ${isHidden ? 'hidden ' : ''}relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900`;
             });
             const activeMobBtn = document.getElementById(`mob-tab-${tabId}`);
             if (activeMobBtn) {
-                activeMobBtn.className = "mob-tab-btn relative flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50/70";
+                const isHidden = activeMobBtn.classList.contains('hidden');
+                activeMobBtn.className = `mob-tab-btn ${isHidden ? 'hidden ' : ''}relative flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50/70`;
             }
 
             if (tabId === 'analytics') {
