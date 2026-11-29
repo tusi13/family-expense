@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Family Expense Tracker </title>
+    <title>Family Expense Tracker - Jharkhand & Mumbai Admin</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
@@ -61,21 +61,9 @@
                 <!-- App Title -->
                 <div class="flex items-center space-x-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-200">
-                        <i class="fa-solid fa-wallet text-lg"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-lg font-bold text-slate-900 leading-tight">Family Expense Tracker</h1>
-                        <p class="text-xs text-slate-500 flex items-center gap-1.5">
-                            <span id="syncStatus" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-                            <span id="syncStatusText">Connecting Firestore...</span>
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Admin Status Toggle Button & Info -->
-                <div class="flex items-center space-x-3">
+                    <!-- Mode Indicator -->
                     <div id="modeBadge" class="hidden sm:flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        <i class="fa-solid fa-house-user mr-1.5"></i> Jharkhand Mode
+                        <i class="fa-solid fa-house-user mr-1.5"></i> Family Mode
                     </div>
 
                     <button id="adminToggleBtn" onclick="toggleAdminAuthModal()" class="flex items-center px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-white hover:bg-slate-700 transition shadow-sm">
@@ -89,9 +77,11 @@
         <!-- Secondary Stats Bar -->
         <div class="bg-slate-900 text-slate-100 px-4 py-2 text-xs border-t border-slate-800">
             <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-                <div class="flex items-center space-x-4">
+                <div class="flex flex-wrap items-center gap-4">
                     <span><i class="fa-solid fa-clock text-amber-400 mr-1"></i> Pending Admin Pay: <strong id="topPendingTotal" class="text-amber-300">₹0</strong></span>
                     <span><i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i> Month Settled: <strong id="topPaidTotal" class="text-emerald-300">₹0</strong></span>
+                    <span><i class="fa-solid fa-credit-card text-indigo-400 mr-1"></i> Card Due: <strong id="topCardDueTotal" class="text-indigo-300">₹0</strong></span>
+                    <span><i class="fa-solid fa-landmark text-rose-400 mr-1"></i> Monthly EMIs: <strong id="topLoanEmiTotal" class="text-rose-300">₹0</strong></span>
                 </div>
                 <div class="flex items-center space-x-2">
                     <button onclick="openExportModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded border border-slate-700 transition flex items-center gap-1">
@@ -107,20 +97,23 @@
 
         <!-- Navigation Tabs -->
         <div class="border-b border-slate-200 bg-white rounded-xl shadow-sm p-1.5 flex flex-wrap gap-1">
-            <button onclick="switchTab('addExpense')" id="tab-addExpense" class="tab-btn flex-1 min-w-[130px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm">
+            <button onclick="switchTab('addExpense')" id="tab-addExpense" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm">
                 <i class="fa-solid fa-plus-circle"></i> Add Expense
             </button>
-            <button onclick="switchTab('history')" id="tab-history" class="tab-btn flex-1 min-w-[130px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('history')" id="tab-history" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-list-check"></i> Expense History
             </button>
-            <button onclick="switchTab('adminSettlement')" id="tab-adminSettlement" class="tab-btn flex-1 min-w-[130px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative">
+            <button onclick="switchTab('adminSettlement')" id="tab-adminSettlement" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative">
                 <i class="fa-solid fa-building-columns"></i> Admin Settlement
                 <span id="pendingBadgeCount" class="hidden bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
             </button>
-            <button onclick="switchTab('creditCards')" id="tab-creditCards" class="tab-btn flex-1 min-w-[130px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('creditCards')" id="tab-creditCards" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-credit-card"></i> Credit Cards
             </button>
-            <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn flex-1 min-w-[130px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('loans')" id="tab-loans" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+                <i class="fa-solid fa-landmark"></i> Loans & EMI
+            </button>
+            <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-chart-pie"></i> Analytics
             </button>
         </div>
@@ -133,14 +126,22 @@
                     <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Add New Family Expense</h2>
-                            <p class="text-xs text-slate-500">Record an expense locally paid in Jharkhand or request Admin payment.</p>
+                            <p class="text-xs text-slate-500">Record an expense paid locally or request Admin settlement.</p>
                         </div>
                         <span class="px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
-                            Jharkhand Entry Form
+                            Family Entry Form
                         </span>
                     </div>
 
                     <form id="expenseForm" onsubmit="handleSaveExpense(event)" class="space-y-4">
+                        <!-- Quick Category Grid -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-2">Quick Select Category *</label>
+                            <div id="quickCategoryGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 mb-2">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
                         <!-- Expense Title & Amount -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -339,10 +340,10 @@
                 <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-2xl shadow-inner">
                     <i class="fa-solid fa-lock"></i>
                 </div>
-                <h3 class="text-base font-bold text-slate-900">Admin Mode Required (Mumbai)</h3>
+                <h3 class="text-base font-bold text-slate-900">Admin Mode Required</h3>
                 <p class="text-xs text-slate-500">Please unlock Admin Mode using your 4-digit PIN to process payments, settle expenses, and edit settings.</p>
                 <button onclick="openAdminPinModal()" class="py-2.5 px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition shadow-sm">
-                    <i class="fa-solid fa-key mr-1"></i> Enter Admin PIN (1234)
+                    <i class="fa-solid fa-key mr-1"></i> Enter Admin PIN
                 </button>
             </div>
 
@@ -354,7 +355,7 @@
                     <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Pending Admin Payments & QR Pay</h2>
-                            <p class="text-xs text-slate-500">Scan shopkeeper UPI QR codes to pay from Mumbai and mark items settled.</p>
+                            <p class="text-xs text-slate-500">Scan shopkeeper UPI QR codes to pay and mark items settled.</p>
                         </div>
                         <span id="pendingItemsBadge" class="px-3 py-1 bg-amber-100 text-amber-800 font-bold text-xs rounded-full border border-amber-200">
                             0 Items Pending
@@ -423,10 +424,12 @@
                                             <option value="🥬">🥬 Vegetables</option>
                                             <option value="🍎">🍎 Fruits</option>
                                             <option value="💡">💡 Utilities</option>
+                                            <option value="✈️">✈️ Traveling</option>
+                                            <option value="🏫">🏫 School Fee</option>
+                                            <option value="📚">📚 Tuition Fee</option>
                                             <option value="💊">💊 Medical</option>
                                             <option value="⛽">⛽ Transport</option>
                                             <option value="🏠">🏠 Household</option>
-                                            <option value="🎓">🎓 Education</option>
                                             <option value="🎁">🎁 Gifts</option>
                                             <option value="🔧">🔧 Maintenance</option>
                                             <option value="🧾">🧾 Other / Bill</option>
@@ -471,34 +474,17 @@
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Credit Card Statement Tracker</h2>
-                        <p class="text-xs text-slate-500">Track monthly credit card bills, due dates, and payment statuses.</p>
+                        <h2 class="text-base font-bold text-slate-900">Credit Card Statement & Monthly Bill Tracker</h2>
+                        <p class="text-xs text-slate-500">Track generated monthly bill amounts, billing months, due dates, and payment status.</p>
                     </div>
-                    <button onclick="toggleCardForm()" class="py-2 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
-                        + Add Credit Card
-                    </button>
-                </div>
-
-                <!-- Add Card Collapsible Form -->
-                <div id="addCardFormBox" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <form onsubmit="handleSaveCard(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Card Name / Bank *</label>
-                            <input type="text" id="cardName" required placeholder="HDFC Regalia, ICICI Amazon" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Last 4 Digits *</label>
-                            <input type="text" id="cardDigits" maxlength="4" required placeholder="1234" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Monthly Statement Date *</label>
-                            <input type="number" id="cardStatementDay" min="1" max="31" required placeholder="Day of month (e.g. 15)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300">
-                        </div>
-                        <div class="sm:col-span-3 flex justify-end gap-2">
-                            <button type="button" onclick="toggleCardForm()" class="py-1.5 px-3 text-xs bg-slate-200 text-slate-700 rounded-lg">Cancel</button>
-                            <button type="submit" class="py-1.5 px-4 text-xs bg-indigo-600 text-white font-semibold rounded-lg">Save Card</button>
-                        </div>
-                    </form>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="cardFilterMonth" onchange="renderCreditCards()" class="px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
+                            <option value="ALL">All Billing Months</option>
+                        </select>
+                        <button onclick="openCardModal()" class="py-2 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                            + Add Credit Card / Bill
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Cards Grid -->
@@ -508,31 +494,48 @@
             </div>
         </section>
 
-        <!-- ================= TAB 5: ANALYTICS & CHARTS ================= -->
-        <section id="sec-analytics" class="tab-content hidden space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Category Breakdown Chart -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-                    <h3 class="text-sm font-bold text-slate-900 mb-4">Category-Wise Spend Breakdown</h3>
-                    <div class="h-64 relative">
-                        <canvas id="categoryChart"></canvas>
+        <!-- ================= TAB 5: LOANS & EMI TRACKER ================= -->
+        <section id="sec-loans" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Loan & Monthly EMI Tracker</h2>
+                        <p class="text-xs text-slate-500">Manage Axis Bank and other loans, track EMI schedules, and log monthly EMI payments.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="quickAddAxisLoan()" class="py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-lg transition">
+                            + Quick Add Axis Bank Loan
+                        </button>
+                        <button onclick="openLoanModal()" class="py-2 px-3.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                            + Add New Loan
+                        </button>
                     </div>
                 </div>
 
-                <!-- Monthly Spend Trend Chart -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-                    <h3 class="text-sm font-bold text-slate-900 mb-4">Monthly Spending Trend</h3>
-                    <div class="h-64 relative">
-                        <canvas id="monthlyTrendChart"></canvas>
+                <!-- Loans Summary Bar -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Monthly EMI Commitment</p>
+                        <p id="loanSummaryMonthlyEmi" class="text-xl font-extrabold text-slate-900 mt-1">₹0</p>
                     </div>
+                    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                        <p class="text-[11px] font-semibold text-amber-800 uppercase">Pending EMIs This Month</p>
+                        <p id="loanSummaryPendingEmi" class="text-xl font-extrabold text-amber-700 mt-1">₹0</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <p class="text-[11px] font-semibold text-emerald-800 uppercase">Est. Total Principal Remaining</p>
+                        <p id="loanSummaryRemainingPrincipal" class="text-xl font-extrabold text-emerald-700 mt-1">₹0</p>
+                    </div>
+                </div>
+
+                <!-- Loans Grid -->
+                <div id="loansGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Dynamic Loan Cards -->
                 </div>
             </div>
         </section>
 
-    </main>
-
-    <!-- ================= MODALS ================= -->
-
+        <!-- ================= TAB 6: ANALYTICS & CHARTS ================= -->
     <!-- 1. Admin PIN Modal -->
     <div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 text-center space-y-4">
@@ -616,6 +619,182 @@
         </div>
     </div>
 
+    <!-- 5. Add / Edit Credit Card & Monthly Statement Modal -->
+    <div id="creditCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                <h3 id="cardModalTitle" class="text-sm font-bold text-slate-900"><i class="fa-solid fa-credit-card text-indigo-600 mr-1.5"></i> Credit Card & Monthly Bill</h3>
+                <button onclick="closeCardModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveCard(event)" class="space-y-3.5">
+                <input type="hidden" id="editCardId" value="">
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Card Name / Bank *</label>
+                        <input type="text" id="cardName" required placeholder="e.g. HDFC Millennia, Axis Ace" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Last 4 Digits *</label>
+                        <input type="text" id="cardDigits" maxlength="4" required placeholder="1234" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Generated Bill Amount & Credit Limit -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-900 mb-1">Generated Bill Amount (₹) *</label>
+                        <input type="number" id="cardBillAmount" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 text-sm font-bold text-slate-900 rounded-lg border-2 border-indigo-300 bg-indigo-50/40 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Total Credit Limit (₹)</label>
+                        <input type="number" id="cardCreditLimit" step="1" min="0" placeholder="e.g. 100000" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Billing Month & Billing Year -->
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <label class="block text-xs font-semibold text-slate-700">Statement Billing Month & Year *</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <select id="cardBillMonth" required class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
+                            <option value="01">January</option>
+                            <option value="02">February</option>
+                            <option value="03">March</option>
+                            <option value="04">April</option>
+                            <option value="05">May</option>
+                            <option value="06">June</option>
+                            <option value="07">July</option>
+                            <option value="08">August</option>
+                            <option value="09">September</option>
+                            <option value="10">October</option>
+                            <option value="11" selected>November</option>
+                            <option value="12">December</option>
+                        </select>
+                        <select id="cardBillYear" required class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
+                            <option value="2024">2024</option>
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                            <option value="2028">2028</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Due Day & Payment Status -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Due Day of Month *</label>
+                        <input type="number" id="cardStatementDay" min="1" max="31" required placeholder="e.g. 15" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Bill Status *</label>
+                        <select id="cardBillStatus" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
+                            <option value="unpaid">Unpaid / Bill Due</option>
+                            <option value="paid">Paid / Settled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCardModal()" class="py-2 px-4 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Cancel</button>
+                    <button type="submit" class="py-2 px-5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm">Save Statement</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 6. Add / Edit Loan & EMI Modal -->
+    <div id="loanModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                <h3 id="loanModalTitle" class="text-sm font-bold text-slate-900"><i class="fa-solid fa-landmark text-rose-600 mr-1.5"></i> Add / Edit Loan & EMI</h3>
+                <button onclick="closeLoanModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form onsubmit="handleSaveLoan(event)" class="space-y-3.5">
+                <input type="hidden" id="editLoanId" value="">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Bank / Loan Name *</label>
+                        <input type="text" id="loanName" required placeholder="e.g. Axis Bank Loan" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-slate-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Loan Type *</label>
+                        <select id="loanType" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
+                            <option value="Personal Loan">Personal Loan</option>
+                            <option value="Home Loan">Home Loan</option>
+                            <option value="Car / Bike Loan">Car / Bike Loan</option>
+                            <option value="Education Loan">Education Loan</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Total Loan Principal (₹) *</label>
+                        <input type="number" id="loanPrincipal" step="1" min="1" required placeholder="e.g. 500000" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-slate-800 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-rose-900 mb-1">Monthly EMI Amount (₹) *</label>
+                        <input type="number" id="loanEmiAmount" step="0.01" min="1" required placeholder="e.g. 12500" class="w-full px-3 py-2 text-sm font-bold text-slate-900 rounded-lg border-2 border-rose-300 bg-rose-50/40 focus:ring-2 focus:ring-rose-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">EMI Due Day *</label>
+                        <input type="number" id="loanDueDay" min="1" max="31" required placeholder="e.g. 5" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Total Months *</label>
+                        <input type="number" id="loanTotalTenure" min="1" max="360" required placeholder="e.g. 36" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Paid EMIs *</label>
+                        <input type="number" id="loanPaidEmis" min="0" max="360" required placeholder="e.g. 10" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300">
+                    </div>
+                </div>
+
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <label class="block text-xs font-semibold text-slate-700">Active EMI Billing Month & Status</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <select id="loanActiveMonth" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+                            <option value="01">Jan</option>
+                            <option value="02">Feb</option>
+                            <option value="03">Mar</option>
+                            <option value="04">Apr</option>
+                            <option value="05">May</option>
+                            <option value="06">Jun</option>
+                            <option value="07">Jul</option>
+                            <option value="08">Aug</option>
+                            <option value="09">Sep</option>
+                            <option value="10">Oct</option>
+                            <option value="11" selected>Nov</option>
+                            <option value="12">Dec</option>
+                        </select>
+                        <select id="loanActiveYear" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+                            <option value="2024">2024</option>
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                            <option value="2028">2028</option>
+                        </select>
+                        <select id="loanCurrentStatus" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
+                            <option value="due">EMI Due</option>
+                            <option value="paid">EMI Paid</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeLoanModal()" class="py-2 px-4 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Cancel</button>
+                    <button type="submit" class="py-2 px-5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg shadow-sm">Save Loan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Printable Statement Container (Only visible during window.print) -->
     <div id="printableStatement" class="hidden print-only p-8">
         <div class="text-center mb-6">
@@ -647,12 +826,12 @@
     <script>
         // --- 1. Firebase Firestore Setup ---
         const firebaseConfig = {
-            apiKey: "AIzaSyDummyKeyForStudioProject7180408177",
+            apiKey: "AIzaSyB9DN_rEjyu4mJaBGPjBCDY3AG98vCPTZ4",
             authDomain: "studio-7180408177-1e90e.firebaseapp.com",
             projectId: "studio-7180408177-1e90e",
-            storageBucket: "studio-7180408177-1e90e.appspot.com",
-            messagingSenderId: "7180408177",
-            appId: "1:7180408177:web:1e90e000000000"
+            storageBucket: "studio-7180408177-1e90e.firebasestorage.app",
+            messagingSenderId: "628394782459",
+            appId: "1:628394782459:web:ca981e0b153a8eeaedca5e"
         };
 
         let db = null;
@@ -667,6 +846,12 @@
         let isAdminUnlocked = false;
         let attachedQrBase64 = "";
 
+        const MONTH_NAMES = {
+            '01': 'January', '02': 'February', '03': 'March', '04': 'April',
+            '05': 'May', '06': 'June', '07': 'July', '08': 'August',
+            '09': 'September', '10': 'October', '11': 'November', '12': 'December'
+        };
+
         // Default Family Members & Categories
         let familyMembers = ['Papa', 'Mummy', 'Bhai', 'Vikash'];
         let familyCategories = [
@@ -675,6 +860,9 @@
             { id: 'vegetables', label: 'Vegetables', icon: '🥬', color: 'lime' },
             { id: 'fruits', label: 'Fruits', icon: '🍎', color: 'orange' },
             { id: 'bills', label: 'Bills & Utilities', icon: '💡', color: 'amber' },
+            { id: 'traveling', label: 'Traveling', icon: '✈️', color: 'indigo' },
+            { id: 'school_fee', label: 'School Fee', icon: '🏫', color: 'amber' },
+            { id: 'tuition_fee', label: 'Tuition Fee', icon: '📚', color: 'violet' },
             { id: 'medical', label: 'Medical', icon: '💊', color: 'rose' },
             { id: 'transport', label: 'Transport', icon: '⛽', color: 'violet' },
             { id: 'household', label: 'Household', icon: '🏠', color: 'indigo' },
@@ -683,6 +871,7 @@
 
         let expensesList = [];
         let creditCardsList = [];
+        let loansList = [];
 
         // Chart Instances
         let categoryChartInstance = null;
@@ -735,12 +924,36 @@
             const syncStatus = document.getElementById('syncStatus');
             const syncText = document.getElementById('syncStatusText');
 
-            // 1. Sync Settings (family_settings/config)
+            // 1. Sync Settings (family_settings/config) with automatic migration for new built-in categories
             db.collection('family_settings').doc('config').onSnapshot(doc => {
                 if (doc.exists) {
                     const data = doc.data();
                     if (data.members && Array.isArray(data.members)) familyMembers = data.members;
-                    if (data.categories && Array.isArray(data.categories)) familyCategories = data.categories;
+                    if (data.categories && Array.isArray(data.categories)) {
+                        familyCategories = data.categories;
+                        // Ensure Traveling, School Fee, Tuition Fee are seamlessly merged if missing
+                        const requiredNewCategories = [
+                            { id: 'traveling', label: 'Traveling', icon: '✈️', color: 'indigo' },
+                            { id: 'school_fee', label: 'School Fee', icon: '🏫', color: 'amber' },
+                            { id: 'tuition_fee', label: 'Tuition Fee', icon: '📚', color: 'violet' }
+                        ];
+                        let addedMissing = false;
+                        requiredNewCategories.forEach(reqCat => {
+                            const exists = familyCategories.some(c =>
+                                c.id === reqCat.id || c.label.toLowerCase() === reqCat.label.toLowerCase()
+                            );
+                            if (!exists) {
+                                familyCategories.push(reqCat);
+                                addedMissing = true;
+                            }
+                        });
+                        if (addedMissing) {
+                            db.collection('family_settings').doc('config').set({
+                                members: familyMembers,
+                                categories: familyCategories
+                            }, { merge: true });
+                        }
+                    }
                 } else {
                     // Seed initial config
                     db.collection('family_settings').doc('config').set({
@@ -760,7 +973,7 @@
                     expensesList.push({ id: doc.id, ...doc.data() });
                 });
                 syncStatus.className = "inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
-                syncText.innerText = "Firestore Live Syncing";
+                syncText.innerText = "Live Cloud Sync Active";
                 
                 renderAllViews();
             }, err => {
@@ -775,8 +988,77 @@
                 snapshot.forEach(doc => {
                     creditCardsList.push({ id: doc.id, ...doc.data() });
                 });
+                populateCardMonthFilter();
                 renderCreditCards();
+                updateTopStats();
             });
+
+            // 4. Sync Loans & EMI (family_loans)
+            db.collection('family_loans').onSnapshot(snapshot => {
+                loansList = [];
+                snapshot.forEach(doc => {
+                    loansList.push({ id: doc.id, ...doc.data() });
+                });
+                renderLoans();
+                updateTopStats();
+            });
+        }
+
+        // Update Member & Category dropdowns dynamically
+        function updateDropdownsAndAdminSettingsUI() {
+            // Category Select in Form
+            const expCatSelect = document.getElementById('expCategory');
+            const prevCat = expCatSelect.value;
+            expCatSelect.innerHTML = familyCategories.map(cat => 
+                `<option value="${cat.id}">${cat.icon} ${cat.label}</option>`
+            ).join('');
+            if (prevCat && familyCategories.some(c => c.id === prevCat)) {
+                expCatSelect.value = prevCat;
+            }
+
+            // Quick Category Click Grid
+            const quickGrid = document.getElementById('quickCategoryGrid');
+            if (quickGrid) {
+                const selectedCat = expCatSelect.value || (familyCategories[0] && familyCategories[0].id);
+                quickGrid.innerHTML = familyCategories.map(cat => {
+                    const isSelected = cat.id === selectedCat;
+                    return `
+                        <button type="button" onclick="selectQuickCategory('${cat.id}')" class="p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${isSelected ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/30 font-bold' : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 text-slate-700 font-medium'}">
+                            <span class="text-base leading-none">${cat.icon}</span>
+                            <span class="text-[11px] truncate w-full">${cat.label}</span>
+                        </button>
+                    `;
+                }).join('');
+            }
+                updateDropdownsAndAdminSettingsUI();
+            }, err => {
+                console.error("Settings sync error:", err);
+            });
+
+            // 2. Sync Expenses (family_expenses)
+            db.collection('family_expenses').orderBy('date', 'desc').onSnapshot(snapshot => {
+                expensesList = [];
+                snapshot.forEach(doc => {
+                    expensesList.push({ id: doc.id, ...doc.data() });
+                });
+                syncStatus.className = "inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+                syncText.innerText = "Firestore Live Syncing";
+                
+                renderAllViews();
+            // Categories List Tags
+            const categoriesPillList = document.getElementById('categoriesPillList');
+            categoriesPillList.innerHTML = familyCategories.map(cat => `
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold badge-color-${cat.color} border">
+                    <span class="mr-1">${cat.icon}</span> ${cat.label}
+                    <button onclick="handleDeleteCategory('${cat.id}')" class="ml-1.5 hover:text-rose-600 focus:outline-none">&times;</button>
+                </span>
+            `).join('');
+        }
+
+        function selectQuickCategory(catId) {
+            const expCatSelect = document.getElementById('expCategory');
+            expCatSelect.value = catId;
+            updateDropdownsAndAdminSettingsUI();
         }
 
         // Update Member & Category dropdowns dynamically
@@ -1158,15 +1440,12 @@
             }).join('');
         }
 
-        async function settlePendingExpense(id) {
-            if (!isAdminUnlocked) return;
-            if (db) {
-                await db.collection('family_expenses').doc(id).update({ status: 'paid' });
-            } else {
-                const item = expensesList.find(i => i.id === id);
-                if (item) item.status = 'paid';
-                renderAllViews();
-            }
+        function resetFilters() {
+            document.getElementById('filterMember').value = 'ALL';
+            document.getElementById('filterStatus').value = 'ALL';
+            document.getElementById('filterMonth').value = '';
+            renderExpenseHistory();
+        }
             showAlert('Settled', 'Expense marked as Paid successfully.', 'success');
         }
 
@@ -1221,21 +1500,7 @@
         // --- 11. WhatsApp Summary Sharing ---
         function shareWhatsAppSummary() {
             const pending = expensesList.filter(i => i.status === 'pending');
-            if (pending.length === 0) {
-                showAlert('Summary', 'No pending expenses to summarize.', 'info');
-                return;
-            }
-
-            let total = pending.reduce((sum, i) => sum + i.amount, 0);
-            let text = `*🏡 FAMILY EXPENSE SUMMARY (Pending Admin Pay)*\n`;
-            text += `Total Amount Due: *₹${total.toLocaleString('en-IN')}*\n`;
-            text += `-----------------------------------\n`;
-
-            pending.forEach((i, idx) => {
-                text += `${idx + 1}. *${i.title}* - ₹${i.amount} (By: ${i.paidBy || 'Member'})\n`;
-            });
-
-            text += `-----------------------------------\nPlease process payments from Mumbai Admin.`;
+            text += `-----------------------------------\nPlease process pending payments.`;
 
             // Copy to Clipboard standard execution
             const dummy = document.createElement("textarea");
@@ -1257,65 +1522,502 @@
             const pending = monthExpenses.filter(i => i.status === 'pending').reduce((sum, i) => sum + i.amount, 0);
             const paid = monthExpenses.filter(i => i.status === 'paid').reduce((sum, i) => sum + i.amount, 0);
 
+            const unpaidCardTotal = creditCardsList
+                .filter(c => (c.billStatus || 'unpaid') !== 'paid')
+                .reduce((sum, c) => sum + (parseFloat(c.billAmount) || 0), 0);
+
+            const pendingLoanEmiTotal = loansList
+                .filter(l => (l.currentStatus || 'due') !== 'paid')
+                .reduce((sum, l) => sum + (parseFloat(l.emiAmount) || 0), 0);
+
             document.getElementById('topPendingTotal').innerText = `₹${pending.toLocaleString('en-IN')}`;
             document.getElementById('topPaidTotal').innerText = `₹${paid.toLocaleString('en-IN')}`;
+            if (document.getElementById('topCardDueTotal')) {
+                document.getElementById('topCardDueTotal').innerText = `₹${unpaidCardTotal.toLocaleString('en-IN')}`;
+            }
+            if (document.getElementById('topLoanEmiTotal')) {
+                document.getElementById('topLoanEmiTotal').innerText = `₹${pendingLoanEmiTotal.toLocaleString('en-IN')}`;
+            }
 
             document.getElementById('statMonthTotal').innerText = `₹${total.toLocaleString('en-IN')}`;
             document.getElementById('statMonthPending').innerText = `₹${pending.toLocaleString('en-IN')}`;
             document.getElementById('statMonthPaid').innerText = `₹${paid.toLocaleString('en-IN')}`;
         }
+        // --- 13. Credit Cards Management (With Generated Bill Amount & Billing Month/Year) ---
+        function openCardModal(cardId = null) {
+            const modal = document.getElementById('creditCardModal');
+            const now = new Date();
+            const defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
+            const defaultYear = String(now.getFullYear());
 
-        function renderAnalyticsCharts() {
-            // Chart 1: Category Breakdown
-            const catMap = {};
-            expensesList.forEach(item => {
-                const catObj = familyCategories.find(c => c.id === item.category);
-                const label = catObj ? catObj.label : item.category;
-                catMap[label] = (catMap[label] || 0) + item.amount;
+            if (cardId) {
+                const card = creditCardsList.find(c => c.id === cardId);
+                if (!card) return;
+                document.getElementById('cardModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-indigo-600 mr-1.5"></i> Log / Update Monthly Card Bill';
+                document.getElementById('editCardId').value = card.id;
+                document.getElementById('cardName').value = card.name || '';
+                document.getElementById('cardDigits').value = card.digits || '';
+                document.getElementById('cardBillAmount').value = card.billAmount !== undefined ? card.billAmount : '';
+                document.getElementById('cardCreditLimit').value = card.creditLimit || '';
+                document.getElementById('cardBillMonth').value = card.billMonth || defaultMonth;
+                document.getElementById('cardBillYear').value = card.billYear || defaultYear;
+                document.getElementById('cardStatementDay').value = card.statementDay || 15;
+                document.getElementById('cardBillStatus').value = card.billStatus || 'unpaid';
+            } else {
+                document.getElementById('cardModalTitle').innerHTML = '<i class="fa-solid fa-credit-card text-indigo-600 mr-1.5"></i> Add Credit Card & Monthly Bill';
+                document.getElementById('editCardId').value = '';
+                document.getElementById('cardName').value = '';
+                document.getElementById('cardDigits').value = '';
+                document.getElementById('cardBillAmount').value = '';
+                document.getElementById('cardCreditLimit').value = '';
+                document.getElementById('cardBillMonth').value = defaultMonth;
+                document.getElementById('cardBillYear').value = defaultYear;
+                document.getElementById('cardStatementDay').value = 15;
+                document.getElementById('cardBillStatus').value = 'unpaid';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeCardModal() {
+            document.getElementById('creditCardModal').classList.add('hidden');
+        }
+
+        async function handleSaveCard(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editCardId').value;
+            const name = document.getElementById('cardName').value.trim();
+            const digits = document.getElementById('cardDigits').value.trim();
+            const billAmount = parseFloat(document.getElementById('cardBillAmount').value);
+            const creditLimit = parseFloat(document.getElementById('cardCreditLimit').value) || 0;
+            const billMonth = document.getElementById('cardBillMonth').value;
+            const billYear = document.getElementById('cardBillYear').value;
+            const statementDay = parseInt(document.getElementById('cardStatementDay').value, 10);
+            const billStatus = document.getElementById('cardBillStatus').value;
+
+            if (!name || !digits || isNaN(billAmount) || billAmount < 0 || isNaN(statementDay)) {
+                showAlert('Validation Error', 'Please enter card details and a valid generated bill amount.', 'error');
+                return;
+            }
+
+            const cardPayload = {
+                name,
+                digits,
+                billAmount,
+                creditLimit,
+                billMonth,
+                billYear,
+                billingPeriod: `${billYear}-${billMonth}`,
+                statementDay,
+                billStatus,
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                if (db) {
+                    if (editId) {
+                        await db.collection('family_credit_cards').doc(editId).update(cardPayload);
+                    } else {
+                        await db.collection('family_credit_cards').add(cardPayload);
+                    }
+                } else {
+                    if (editId) {
+                        const idx = creditCardsList.findIndex(c => c.id === editId);
+                        if (idx !== -1) creditCardsList[idx] = { ...creditCardsList[idx], ...cardPayload };
+                    } else {
+                        creditCardsList.push({ id: 'card_' + Date.now(), ...cardPayload });
+                    }
+                    renderCreditCards();
+                    updateTopStats();
+                }
+
+                closeCardModal();
+                showAlert('Saved', `Credit card statement for ${MONTH_NAMES[billMonth]} ${billYear} saved!`, 'success');
+            } catch (err) {
+                console.error('Save card error:', err);
+                showAlert('Error', 'Could not save credit card statement.', 'error');
+            }
+        }
+
+        function populateCardMonthFilter() {
+            const filterSel = document.getElementById('cardFilterMonth');
+            if (!filterSel) return;
+            const prev = filterSel.value;
+            const periods = new Set();
+            creditCardsList.forEach(c => {
+                if (c.billYear && c.billMonth) periods.add(`${c.billYear}-${c.billMonth}`);
+            });
+            const sorted = Array.from(periods).sort().reverse();
+            filterSel.innerHTML = `<option value="ALL">All Billing Months</option>` + sorted.map(p => {
+                const [y, m] = p.split('-');
+                return `<option value="${p}">${MONTH_NAMES[m] || m} ${y}</option>`;
+            }).join('');
+            if (prev && (prev === 'ALL' || periods.has(prev))) filterSel.value = prev;
+        }
+
+        async function markCardBillPaid(cardId) {
+            const card = creditCardsList.find(c => c.id === cardId);
+            if (!card) return;
+            const amount = parseFloat(card.billAmount) || 0;
+            const monthLabel = `${MONTH_NAMES[card.billMonth] || card.billMonth || ''} ${card.billYear || ''}`.trim();
+
+            if (db) {
+                await db.collection('family_credit_cards').doc(cardId).update({ billStatus: 'paid' });
+                if (amount > 0) {
+                    await db.collection('family_expenses').add({
+                        title: `${card.name} (•••• ${card.digits}) Bill - ${monthLabel}`,
+                        amount,
+                        category: 'bills',
+                        date: new Date().toISOString().split('T')[0],
+                        status: 'paid',
+                        paidBy: 'Admin',
+                        notes: `Credit Card Statement Paid (${monthLabel})`,
+                        createdAt: new Date().toISOString()
+                    });
+                }
+            } else {
+                card.billStatus = 'paid';
+                renderCreditCards();
+                updateTopStats();
+            }
+            showAlert('Bill Paid', `${card.name} bill of ₹${amount.toLocaleString('en-IN')} marked Paid & logged!`, 'success');
+        }
+
+        function renderCreditCards() {
+            const grid = document.getElementById('creditCardsGrid');
+            const filterMonth = document.getElementById('cardFilterMonth') ? document.getElementById('cardFilterMonth').value : 'ALL';
+
+            const filteredCards = creditCardsList.filter(c => {
+                if (filterMonth === 'ALL') return true;
+                return `${c.billYear}-${c.billMonth}` === filterMonth;
             });
 
-            const catLabels = Object.keys(catMap);
-            const catData = Object.values(catMap);
+            if (filteredCards.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-8 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed">No credit card statements found. Click "+ Add Credit Card / Bill" above.</div>`;
+                return;
+            }
 
-            if (categoryChartInstance) categoryChartInstance.destroy();
-            const ctxCat = document.getElementById('categoryChart').getContext('2d');
-            categoryChartInstance = new Chart(ctxCat, {
-                type: 'doughnut',
-                data: {
-                    labels: catLabels.length ? catLabels : ['No Data'],
-                    datasets: [{
-                        data: catData.length ? catData : [1],
-                        backgroundColor: ['#10b981', '#0ea5e9', '#84cc16', '#f97316', '#f59e0b', '#f43f5e', '#8b5cf6', '#6366f1', '#64748b']
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
+            grid.innerHTML = filteredCards.map(card => {
+                const billAmt = parseFloat(card.billAmount) || 0;
+                const limitAmt = parseFloat(card.creditLimit) || 0;
+                const utilPct = limitAmt > 0 ? Math.min(100, Math.round((billAmt / limitAmt) * 100)) : 0;
+                const isPaid = (card.billStatus || 'unpaid') === 'paid';
+                const monthName = card.billMonth ? (MONTH_NAMES[card.billMonth] || card.billMonth) : 'Current';
+                const yearVal = card.billYear || new Date().getFullYear();
 
-            // Chart 2: Monthly Trend
-            const monthMap = {};
-            expensesList.forEach(item => {
-                const month = item.date ? item.date.slice(0, 7) : 'Unknown';
-                monthMap[month] = (monthMap[month] || 0) + item.amount;
-            });
+                return `
+                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between space-y-4">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
+                                <i class="fa-regular fa-calendar mr-1"></i> ${monthName} ${yearVal} Bill
+                            </span>
+                            <h3 class="font-bold text-base mt-1.5">${card.name}</h3>
+                            <p class="text-xs font-mono text-slate-400">•••• •••• •••• ${card.digits}</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${isPaid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'}">
+                            ${isPaid ? 'Paid' : 'Due'}
+                        </span>
+                    </div>
 
-            const sortedMonths = Object.keys(monthMap).sort();
-            const monthData = sortedMonths.map(m => monthMap[m]);
+                    <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                        <div class="flex justify-between items-baseline">
+                            <span class="text-[11px] text-slate-300">Generated Bill Amount</span>
+                            <span class="text-xl font-extrabold ${isPaid ? 'text-emerald-300' : 'text-amber-300'}">₹${billAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        ${limitAmt > 0 ? `
+                            <div class="mt-2">
+                                <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                                    <span>Limit Utilization (${utilPct}%)</span>
+                                    <span>Limit: ₹${limitAmt.toLocaleString('en-IN')}</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                                    <div class="h-full ${utilPct > 80 ? 'bg-rose-500' : 'bg-indigo-400'}" style="width: ${utilPct}%"></div>
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
 
-            if (monthlyTrendChartInstance) monthlyTrendChartInstance.destroy();
-            const ctxTrend = document.getElementById('monthlyTrendChart').getContext('2d');
-            monthlyTrendChartInstance = new Chart(ctxTrend, {
-                type: 'bar',
-                data: {
-                    labels: sortedMonths,
-                    datasets: [{
-                        label: 'Total Expenses (₹)',
-                        data: monthData,
-                        backgroundColor: '#16a34a',
-                        borderRadius: 6
-                    }]
-                },
-                options: { responsive: true, maintainAspectRatio: false }
-            });
+                    <div class="space-y-2 pt-1 border-t border-slate-700/80">
+                        <div class="flex justify-between items-center text-xs text-slate-300">
+                            <span>Due Date: <strong>${card.statementDay} ${monthName}</strong></span>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openCardModal('${card.id}')" class="text-indigo-300 hover:text-white text-xs font-semibold underline">
+                                    Edit / Log Bill
+                                </button>
+                                ${isAdminUnlocked ? `
+                                    <button onclick="deleteCreditCard('${card.id}')" class="text-rose-400 hover:text-rose-300 text-xs" title="Delete Card">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                        ${!isPaid ? `
+                            <button onclick="markCardBillPaid('${card.id}')" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-circle-check"></i> Pay ₹${billAmt.toLocaleString('en-IN')} & Mark Paid
+                            </button>
+                        ` : `
+                            <button onclick="openCardModal('${card.id}')" class="w-full py-1.5 px-3 bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold rounded-lg transition">
+                                + Enter Next Month's Bill
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        async function deleteCreditCard(id) {
+            if (!isAdminUnlocked) return;
+            if (db) {
+                await db.collection('family_credit_cards').doc(id).delete();
+            } else {
+                creditCardsList = creditCardsList.filter(c => c.id !== id);
+                renderCreditCards();
+            }
+        }
+
+        // --- 13B. Loans & EMI Management (Axis Bank Loan & Others) ---
+        function openLoanModal(loanId = null) {
+            const modal = document.getElementById('loanModal');
+            const now = new Date();
+            const defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
+            const defaultYear = String(now.getFullYear());
+
+            if (loanId) {
+                const loan = loansList.find(l => l.id === loanId);
+                if (!loan) return;
+                document.getElementById('loanModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-rose-600 mr-1.5"></i> Edit Loan & EMI Details';
+                document.getElementById('editLoanId').value = loan.id;
+                document.getElementById('loanName').value = loan.name || '';
+                document.getElementById('loanType').value = loan.loanType || 'Personal Loan';
+                document.getElementById('loanPrincipal').value = loan.principal || '';
+                document.getElementById('loanEmiAmount').value = loan.emiAmount || '';
+                document.getElementById('loanDueDay').value = loan.dueDay || 5;
+                document.getElementById('loanTotalTenure').value = loan.totalTenure || 36;
+                document.getElementById('loanPaidEmis').value = loan.paidEmis || 0;
+                document.getElementById('loanActiveMonth').value = loan.activeMonth || defaultMonth;
+                document.getElementById('loanActiveYear').value = loan.activeYear || defaultYear;
+                document.getElementById('loanCurrentStatus').value = loan.currentStatus || 'due';
+            } else {
+                document.getElementById('loanModalTitle').innerHTML = '<i class="fa-solid fa-landmark text-rose-600 mr-1.5"></i> Add New Loan & EMI';
+                document.getElementById('editLoanId').value = '';
+                document.getElementById('loanName').value = '';
+                document.getElementById('loanType').value = 'Personal Loan';
+                document.getElementById('loanPrincipal').value = '';
+                document.getElementById('loanEmiAmount').value = '';
+                document.getElementById('loanDueDay').value = 5;
+                document.getElementById('loanTotalTenure').value = 36;
+                document.getElementById('loanPaidEmis').value = 0;
+                document.getElementById('loanActiveMonth').value = defaultMonth;
+                document.getElementById('loanActiveYear').value = defaultYear;
+                document.getElementById('loanCurrentStatus').value = 'due';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function quickAddAxisLoan() {
+            openLoanModal();
+            document.getElementById('loanName').value = 'Axis Bank Loan';
+            document.getElementById('loanType').value = 'Personal Loan';
+            document.getElementById('loanDueDay').value = 5;
+        }
+
+        function closeLoanModal() {
+            document.getElementById('loanModal').classList.add('hidden');
+        }
+
+        async function handleSaveLoan(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editLoanId').value;
+            const name = document.getElementById('loanName').value.trim();
+            const loanType = document.getElementById('loanType').value;
+            const principal = parseFloat(document.getElementById('loanPrincipal').value) || 0;
+            const emiAmount = parseFloat(document.getElementById('loanEmiAmount').value);
+            const dueDay = parseInt(document.getElementById('loanDueDay').value, 10) || 5;
+            const totalTenure = parseInt(document.getElementById('loanTotalTenure').value, 10) || 12;
+            const paidEmis = parseInt(document.getElementById('loanPaidEmis').value, 10) || 0;
+            const activeMonth = document.getElementById('loanActiveMonth').value;
+            const activeYear = document.getElementById('loanActiveYear').value;
+            const currentStatus = document.getElementById('loanCurrentStatus').value;
+
+            if (!name || isNaN(emiAmount) || emiAmount <= 0) {
+                showAlert('Validation Error', 'Please enter the Loan Name and valid Monthly EMI amount.', 'error');
+                return;
+            }
+
+            const loanPayload = {
+                name,
+                loanType,
+                principal,
+                emiAmount,
+                dueDay,
+                totalTenure,
+                paidEmis,
+                activeMonth,
+                activeYear,
+                currentStatus,
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                if (db) {
+                    if (editId) {
+                        await db.collection('family_loans').doc(editId).update(loanPayload);
+                    } else {
+                        await db.collection('family_loans').add(loanPayload);
+                    }
+                } else {
+                    if (editId) {
+                        const idx = loansList.findIndex(l => l.id === editId);
+                        if (idx !== -1) loansList[idx] = { ...loansList[idx], ...loanPayload };
+                    } else {
+                        loansList.push({ id: 'loan_' + Date.now(), ...loanPayload });
+                    }
+                    renderLoans();
+                    updateTopStats();
+                }
+
+                closeLoanModal();
+                showAlert('Saved', `${name} EMI details saved successfully!`, 'success');
+            } catch (err) {
+                console.error('Save loan error:', err);
+                showAlert('Error', 'Could not save loan details.', 'error');
+            }
+        }
+
+        async function payMonthlyLoanEmi(loanId) {
+            const loan = loansList.find(l => l.id === loanId);
+            if (!loan) return;
+            const emiAmt = parseFloat(loan.emiAmount) || 0;
+            const newPaidCount = Math.min(loan.totalTenure || 999, (parseInt(loan.paidEmis, 10) || 0) + 1);
+            const monthLabel = `${MONTH_NAMES[loan.activeMonth] || loan.activeMonth || ''} ${loan.activeYear || ''}`.trim();
+
+            if (db) {
+                await db.collection('family_loans').doc(loanId).update({
+                    paidEmis: newPaidCount,
+                    currentStatus: 'paid'
+                });
+                await db.collection('family_expenses').add({
+                    title: `${loan.name} EMI (${newPaidCount}/${loan.totalTenure}) - ${monthLabel}`,
+                    amount: emiAmt,
+                    category: 'bills',
+                    date: new Date().toISOString().split('T')[0],
+                    status: 'paid',
+                    paidBy: 'Admin',
+                    notes: `${loan.loanType} EMI Paid (${monthLabel})`,
+                    createdAt: new Date().toISOString()
+                });
+            } else {
+                loan.paidEmis = newPaidCount;
+                loan.currentStatus = 'paid';
+                renderLoans();
+                updateTopStats();
+            }
+
+            showAlert('EMI Paid', `${loan.name} EMI of ₹${emiAmt.toLocaleString('en-IN')} marked Paid (${newPaidCount}/${loan.totalTenure})!`, 'success');
+        }
+
+        async function deleteLoanItem(loanId) {
+            if (!isAdminUnlocked) return;
+            if (db) {
+                await db.collection('family_loans').doc(loanId).delete();
+            } else {
+                loansList = loansList.filter(l => l.id !== loanId);
+                renderLoans();
+                updateTopStats();
+            }
+            showAlert('Deleted', 'Loan record removed.', 'info');
+        }
+
+        function renderLoans() {
+            const grid = document.getElementById('loansGrid');
+            if (!grid) return;
+
+            const totalMonthly = loansList.reduce((s, l) => s + (parseFloat(l.emiAmount) || 0), 0);
+            const pendingMonthly = loansList
+                .filter(l => (l.currentStatus || 'due') !== 'paid')
+                .reduce((s, l) => s + (parseFloat(l.emiAmount) || 0), 0);
+            const remainingPrincipal = loansList.reduce((s, l) => {
+                const totalT = parseInt(l.totalTenure, 10) || 1;
+                const paidT = Math.min(totalT, parseInt(l.paidEmis, 10) || 0);
+                const remRatio = Math.max(0, (totalT - paidT) / totalT);
+                return s + ((parseFloat(l.principal) || 0) * remRatio);
+            }, 0);
+
+            document.getElementById('loanSummaryMonthlyEmi').innerText = `₹${totalMonthly.toLocaleString('en-IN')}`;
+            document.getElementById('loanSummaryPendingEmi').innerText = `₹${pendingMonthly.toLocaleString('en-IN')}`;
+            document.getElementById('loanSummaryRemainingPrincipal').innerText = `₹${Math.round(remainingPrincipal).toLocaleString('en-IN')}`;
+
+            if (loansList.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed space-y-2">
+                    <p>No active loans added yet.</p>
+                    <button onclick="quickAddAxisLoan()" class="px-4 py-2 bg-rose-600 text-white text-xs font-semibold rounded-lg shadow-sm">+ Add Axis Bank Loan</button>
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = loansList.map(loan => {
+                const emiAmt = parseFloat(loan.emiAmount) || 0;
+                const principalAmt = parseFloat(loan.principal) || 0;
+                const totalT = parseInt(loan.totalTenure, 10) || 1;
+                const paidT = Math.min(totalT, parseInt(loan.paidEmis, 10) || 0);
+                const pct = Math.round((paidT / totalT) * 100);
+                const isPaid = (loan.currentStatus || 'due') === 'paid';
+                const monthName = loan.activeMonth ? (MONTH_NAMES[loan.activeMonth] || loan.activeMonth) : 'Current';
+                const yearVal = loan.activeYear || new Date().getFullYear();
+
+                return `
+                <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 flex flex-col justify-between space-y-4">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-rose-100 text-rose-800 border border-rose-200">${loan.loanType}</span>
+                                <span class="text-xs font-semibold text-slate-500">${monthName} ${yearVal}</span>
+                            </div>
+                            <h3 class="font-bold text-base text-slate-900 mt-1.5">${loan.name}</h3>
+                            <p class="text-xs text-slate-500">Principal: ₹${principalAmt.toLocaleString('en-IN')} • Due on <strong>Day ${loan.dueDay}</strong></p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
+                            ${isPaid ? 'EMI Paid' : 'EMI Due'}
+                        </span>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-3.5 border border-slate-200 space-y-2.5">
+                        <div class="flex justify-between items-baseline">
+                            <span class="text-xs text-slate-500">Monthly EMI</span>
+                            <span class="text-lg font-extrabold text-slate-900">₹${emiAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
+                                <span>Tenure Progress: ${paidT} / ${totalT} EMIs</span>
+                                <span>${pct}% Completed</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-emerald-600 transition-all" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <div class="flex items-center gap-2">
+                            <button onclick="openLoanModal('${loan.id}')" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg">
+                                Edit / Next Month
+                            </button>
+                            ${isAdminUnlocked ? `
+                                <button onclick="deleteLoanItem('${loan.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 text-xs" title="Delete Loan">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                        ${!isPaid ? `
+                            <button onclick="payMonthlyLoanEmi('${loan.id}')" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-check"></i> Pay EMI (₹${emiAmt.toLocaleString('en-IN')})
+                            </button>
+                        ` : `
+                            <span class="text-xs font-bold text-emerald-700"><i class="fa-solid fa-circle-check"></i> Settled for ${monthName}</span>
+                        `}
+                    </div>
+                </div>
+            `}).join('');
         }
 
         // --- 13. Credit Cards Management ---
@@ -1457,7 +2159,7 @@
                 // Lock Admin
                 isAdminUnlocked = false;
                 updateAdminStateUI();
-                showAlert('Admin Locked', 'Logged out of Admin Mode.', 'info');
+                showAlert('Admin Locked', 'Logged out of Mumbai Admin Mode.', 'info');
             } else {
                 openAdminPinModal();
             }
@@ -1477,7 +2179,7 @@
                 isAdminUnlocked = true;
                 closeAdminPinModal();
                 updateAdminStateUI();
-                showAlert('Admin Unlocked', 'Admin Mode is active.', 'success');
+                showAlert('Admin Unlocked', 'Mumbai Admin Mode is active.', 'success');
             } else {
                 showAlert('Security Check', 'Incorrect 4-digit PIN.', 'error');
             }
@@ -1500,7 +2202,7 @@
                 unlockedView.classList.remove('hidden');
             } else {
                 badge.className = "hidden sm:flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200";
-                badge.innerHTML = '<i class="fa-solid fa-house-user mr-1.5"></i> Jharkhand Mode';
+                badge.innerHTML = '<i class="fa-solid fa-house-user mr-1.5"></i> Family Mode';
                 btnText.innerText = "Unlock Admin";
                 lockIcon.className = "fa-solid fa-lock mr-1.5 text-amber-400";
 
@@ -1510,18 +2212,19 @@
 
             renderAllViews();
             renderCreditCards();
+            renderLoans();
         }
 
         // --- 16. Navigation Tab Switcher ---
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
             document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.className = "tab-btn flex-1 min-w-[130px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative";
+                btn.className = "tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative";
             });
 
             document.getElementById(`sec-${tabId}`).classList.remove('hidden');
             const activeBtn = document.getElementById(`tab-${tabId}`);
-            activeBtn.className = "tab-btn flex-1 min-w-[130px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm relative";
+            activeBtn.className = "tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm relative";
 
             if (tabId === 'analytics') {
                 renderAnalyticsCharts();
