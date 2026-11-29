@@ -2,14 +2,16 @@
 <html lang="en" class="h-full bg-slate-50">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Family Expense Tracker - Jharkhand & Mumbai Admin</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Family Expense Tracker</title>
+    <meta property="og:title" content="Family Expense Tracker">
+    <meta property="og:description" content="Real-time monthly family expense, credit card, and loan EMI tracker.">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Firebase SDK (Compat version for single file ease) -->
@@ -29,12 +31,15 @@
         }
     </script>
     <style>
+        html, body { max-width: 100%; overflow-x: hidden; }
         /* Custom Scrollbar & Utility Animations */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .glass-header { backdrop-filter: blur(8px); background-color: rgba(255, 255, 255, 0.85); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .glass-header { backdrop-filter: blur(10px); background-color: rgba(255, 255, 255, 0.94); }
         .badge-color-emerald { background-color: #d1fae5; color: #065f46; border-color: #a7f3d0; }
         .badge-color-sky { background-color: #e0f2fe; color: #075985; border-color: #bae6fd; }
         .badge-color-lime { background-color: #ecfccb; color: #3f6212; border-color: #d9f99d; }
@@ -48,87 +53,147 @@
         @media print {
             .no-print { display: none !important; }
             .print-only { display: block !important; }
-            body { background: white; color: black; }
+            body { background: white; color: black; padding-bottom: 0 !important; }
         }
     </style>
 </head>
-<body class="h-full text-slate-800 flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+<body class="min-h-full text-slate-800 flex flex-col antialiased selection:bg-brand-500 selection:text-white pb-20 md:pb-6">
 
-    <!-- Top Navigation Header -->
-    <header class="sticky top-0 z-30 glass-header border-b border-slate-200 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <!-- App Title -->
-                <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-200">
-                    <!-- Mode Indicator -->
-                    <div id="modeBadge" class="hidden sm:flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
+    <!-- ================= MOBILE-FIRST STICKY HEADER ================= -->
+    <header class="sticky top-0 z-30 glass-header border-b border-slate-200 shadow-sm no-print w-full">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 space-y-2.5">
+            
+            <!-- Row 1: App Logo + Title + Sync Status (Left) & Compact Admin Button (Right) -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-sm">
+                        <i class="fa-solid fa-wallet text-base sm:text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Family Expense Tracker</h1>
+                            <span id="syncStatus" class="inline-block w-2 h-2 shrink-0 rounded-full bg-amber-400" title="Connecting to Cloud"></span>
+                        </div>
+                        <p id="syncStatusText" class="text-[11px] text-slate-500 truncate">Syncing live data...</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <!-- Desktop Mode Indicator -->
+                    <div id="modeBadge" class="hidden md:flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
                         <i class="fa-solid fa-house-user mr-1.5"></i> Family Mode
                     </div>
 
-                    <button id="adminToggleBtn" onclick="toggleAdminAuthModal()" class="flex items-center px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-white hover:bg-slate-700 transition shadow-sm">
+                    <button id="adminToggleBtn" onclick="toggleAdminAuthModal()" class="flex items-center px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm whitespace-nowrap">
                         <i id="adminLockIcon" class="fa-solid fa-lock mr-1.5 text-amber-400"></i>
                         <span id="adminBtnText">Unlock Admin</span>
                     </button>
                 </div>
             </div>
-        </div>
 
-        <!-- Secondary Stats Bar -->
-        <div class="bg-slate-900 text-slate-100 px-4 py-2 text-xs border-t border-slate-800">
-            <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-                <div class="flex flex-wrap items-center gap-4">
-                    <span><i class="fa-solid fa-clock text-amber-400 mr-1"></i> Pending Admin Pay: <strong id="topPendingTotal" class="text-amber-300">₹0</strong></span>
-                    <span><i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i> Month Settled: <strong id="topPaidTotal" class="text-emerald-300">₹0</strong></span>
-                    <span><i class="fa-solid fa-credit-card text-indigo-400 mr-1"></i> Card Due: <strong id="topCardDueTotal" class="text-indigo-300">₹0</strong></span>
-                    <span><i class="fa-solid fa-landmark text-rose-400 mr-1"></i> Monthly EMIs: <strong id="topLoanEmiTotal" class="text-rose-300">₹0</strong></span>
+            <!-- Row 2: Compact Month & Year Selectors + Reports Button -->
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                    <select id="headerMonthSelect" onchange="handleHeaderPeriodChange()" aria-label="Select Month" class="flex-1 sm:flex-initial min-w-0 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <option value="01">January</option>
+                        <option value="02">February</option>
+                        <option value="03">March</option>
+                        <option value="04">April</option>
+                        <option value="05">May</option>
+                        <option value="06">June</option>
+                        <option value="07">July</option>
+                        <option value="08">August</option>
+                        <option value="09">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                    <select id="headerYearSelect" onchange="handleHeaderPeriodChange()" aria-label="Select Year" class="w-20 sm:w-24 shrink-0 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <option value="2024">2024</option>
+                        <option value="2025">2025</option>
+                        <option value="2026">2026</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                    </select>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <button onclick="openExportModal()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded border border-slate-700 transition flex items-center gap-1">
-                        <i class="fa-solid fa-file-export text-teal-400"></i> Reports & Statements
-                    </button>
-                </div>
+
+                <button onclick="openExportModal()" class="shrink-0 text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold px-3 py-1.5 rounded-lg border border-emerald-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-export text-emerald-600"></i>
+                    <span>Reports</span>
+                </button>
             </div>
         </div>
     </header>
 
-    <!-- Main Content Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- ================= SUMMARY KPI STRIP (2x2 MOBILE, 4-COL DESKTOP) ================= -->
+    <div class="bg-slate-900 text-slate-100 border-b border-slate-800 no-print w-full">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                <div class="bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
+                    <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
+                        <i class="fa-solid fa-clock text-amber-400"></i> Pending Admin
+                    </div>
+                    <div id="topPendingTotal" class="text-sm sm:text-base font-extrabold text-amber-300 mt-0.5 truncate">₹0</div>
+                </div>
+                <div class="bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
+                    <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
+                        <i class="fa-solid fa-circle-check text-emerald-400"></i> Month Settled
+                    </div>
+                    <div id="topPaidTotal" class="text-sm sm:text-base font-extrabold text-emerald-300 mt-0.5 truncate">₹0</div>
+                </div>
+                <div class="bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
+                    <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
+                        <i class="fa-solid fa-credit-card text-indigo-400"></i> Card Due
+                    </div>
+                    <div id="topCardDueTotal" class="text-sm sm:text-base font-extrabold text-indigo-300 mt-0.5 truncate">₹0</div>
+                </div>
+                <div class="bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
+                    <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
+                        <i class="fa-solid fa-landmark text-rose-400"></i> Monthly EMIs
+                    </div>
+                    <div id="topLoanEmiTotal" class="text-sm sm:text-base font-extrabold text-rose-300 mt-0.5 truncate">₹0</div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        <!-- Navigation Tabs -->
-        <div class="border-b border-slate-200 bg-white rounded-xl shadow-sm p-1.5 flex flex-wrap gap-1">
-            <button onclick="switchTab('addExpense')" id="tab-addExpense" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm">
+    <!-- ================= MAIN CONTENT CONTAINER ================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 no-print">
+
+        <!-- Desktop & Tablet Navigation Tabs (>= 768px) -->
+        <nav class="hidden md:flex border border-slate-200 bg-white rounded-xl shadow-sm p-1.5 gap-1">
+            <button onclick="switchTab('addExpense')" id="tab-addExpense" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm">
                 <i class="fa-solid fa-plus-circle"></i> Add Expense
             </button>
-            <button onclick="switchTab('history')" id="tab-history" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('history')" id="tab-history" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-list-check"></i> Expense History
             </button>
-            <button onclick="switchTab('adminSettlement')" id="tab-adminSettlement" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative">
+            <button onclick="switchTab('adminSettlement')" id="tab-adminSettlement" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative">
                 <i class="fa-solid fa-building-columns"></i> Admin Settlement
                 <span id="pendingBadgeCount" class="hidden bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
             </button>
-            <button onclick="switchTab('creditCards')" id="tab-creditCards" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('creditCards')" id="tab-creditCards" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-credit-card"></i> Credit Cards
             </button>
-            <button onclick="switchTab('loans')" id="tab-loans" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('loans')" id="tab-loans" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-landmark"></i> Loans & EMI
             </button>
-            <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
+            <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-chart-pie"></i> Analytics
             </button>
-        </div>
+        </nav>
 
         <!-- ================= TAB 1: ADD EXPENSE ================= -->
         <section id="sec-addExpense" class="tab-content block">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 <!-- Form Card -->
-                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
-                    <div class="flex justify-between items-center mb-5 pb-3 border-b border-slate-100">
+                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Add New Family Expense</h2>
                             <p class="text-xs text-slate-500">Record an expense paid locally or request Admin settlement.</p>
                         </div>
-                        <span class="px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
+                        <span class="self-start sm:self-auto shrink-0 px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
                             Family Entry Form
                         </span>
                     </div>
@@ -136,91 +201,93 @@
                     <form id="expenseForm" onsubmit="handleSaveExpense(event)" class="space-y-4">
                         <!-- Quick Category Grid -->
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-2">Quick Select Category *</label>
-                            <div id="quickCategoryGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 mb-2">
-                                <!-- Populated dynamically -->
+                            <label class="block text-xs font-semibold text-slate-700 mb-2">Quick Select Category *</label>
+                            <div id="quickCategoryGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                                <!-- Populated immediately on DOMContentLoaded -->
                             </div>
                         </div>
 
                         <!-- Expense Title & Amount -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">Expense Title / Item *</label>
-                                <input type="text" id="expTitle" required placeholder="e.g. Monthly Grocery, Electricity Bill" class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                <input type="text" id="expTitle" required placeholder="e.g. Monthly Grocery, Milk" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">Amount (₹) *</label>
                                 <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-semibold text-sm">₹</span>
-                                    <input type="number" id="expAmount" step="0.01" min="1" required placeholder="0.00" class="w-full pl-8 pr-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-semibold text-slate-900 transition">
+                                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-semibold text-sm">₹</span>
+                                    <input type="number" id="expAmount" step="0.01" min="1" required placeholder="0.00" class="w-full pl-8 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-bold text-slate-900 transition">
                                 </div>
                             </div>
                         </div>
 
                         <!-- Category & Date -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">Category *</label>
-                                <select id="expCategory" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none transition">
-                                    <!-- Dynamic Options from Admin Settings -->
+                                <select id="expCategory" onchange="updateDropdownsAndAdminSettingsUI()" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition">
+                                    <!-- Dynamic Options -->
                                 </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">Date *</label>
-                                <input type="date" id="expDate" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none transition">
+                                <input type="date" id="expDate" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition">
                             </div>
                         </div>
 
                         <!-- Payment Status Toggle & Member Selector -->
-                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-4">
+                        <div class="p-3.5 sm:p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3.5">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-2">Payment Status *</label>
-                                <div class="grid grid-cols-2 gap-3">
-                                    <label id="lblStatusPaid" class="flex items-center justify-center p-3 rounded-lg border border-slate-300 bg-white cursor-pointer hover:border-emerald-400 transition text-xs font-medium text-slate-700">
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <label id="lblStatusPaid" class="flex items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-emerald-400 transition text-xs font-medium text-slate-700 text-center">
                                         <input type="radio" name="paymentStatus" value="paid" onchange="handlePaymentStatusChange('paid')" class="sr-only">
-                                        <i class="fa-solid fa-circle-check text-emerald-500 mr-2 text-sm"></i> Already Paid Locally
+                                        <i class="fa-solid fa-circle-check text-emerald-500 mr-1.5 text-sm shrink-0"></i>
+                                        <span>Paid Locally</span>
                                     </label>
-                                    <label id="lblStatusPending" class="flex items-center justify-center p-3 rounded-lg border-2 border-amber-500 bg-amber-50 cursor-pointer transition text-xs font-semibold text-amber-900">
+                                    <label id="lblStatusPending" class="flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50 cursor-pointer transition text-xs font-semibold text-amber-900 text-center">
                                         <input type="radio" name="paymentStatus" value="pending" checked onchange="handlePaymentStatusChange('pending')" class="sr-only">
-                                        <i class="fa-solid fa-clock text-amber-500 mr-2 text-sm"></i> Need Admin to Pay
+                                        <i class="fa-solid fa-clock text-amber-500 mr-1.5 text-sm shrink-0"></i>
+                                        <span>Need Admin Pay</span>
                                     </label>
                                 </div>
                             </div>
 
                             <!-- Dynamic Family Member Selector -->
-                            <div id="memberSelectorWrapper" class="p-3 rounded-lg bg-amber-100/60 border border-amber-200 transition-all">
+                            <div id="memberSelectorWrapper" class="p-3 rounded-xl bg-amber-100/60 border border-amber-200 transition-all">
                                 <label id="memberSelectLabel" class="block text-xs font-bold text-amber-900 mb-1.5">
-                                    Entered By (Family Member) *
+                                    <i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Entered By (Family Member) *
                                 </label>
                                 <select id="expPaidBy" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-amber-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none font-medium text-slate-800 transition">
-                                    <!-- Populated dynamically from family_settings -->
+                                    <!-- Populated immediately & synced -->
                                 </select>
                             </div>
                         </div>
 
                         <!-- Shopkeeper UPI & QR Code Attachment (Optional) -->
-                        <div class="border border-dashed border-slate-300 rounded-xl p-4 bg-slate-50/50 space-y-3">
-                            <div class="flex justify-between items-center">
+                        <div class="border border-dashed border-slate-300 rounded-xl p-3.5 sm:p-4 bg-slate-50/50 space-y-3">
+                            <div class="flex flex-wrap justify-between items-center gap-1">
                                 <label class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-qrcode text-indigo-600"></i> Shopkeeper UPI QR Code / UPI ID (Optional)
+                                    <i class="fa-solid fa-qrcode text-indigo-600"></i> Shopkeeper UPI QR / UPI ID (Optional)
                                 </label>
-                                <span class="text-[10px] text-slate-400">Compressed Canvas Upload</span>
+                                <span class="text-[10px] text-slate-400">Auto-Compressed</span>
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
-                                    <input type="text" id="expUpiId" placeholder="e.g. shopkeeper@upi or 9876543210@paytm" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-1 focus:ring-indigo-500 outline-none">
+                                    <input type="text" id="expUpiId" placeholder="e.g. shopkeeper@upi" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:ring-1 focus:ring-indigo-500 outline-none">
                                 </div>
                                 <div>
-                                    <input type="file" id="expQrFile" accept="image/*" onchange="handleQrFileUpload(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                                    <input type="file" id="expQrFile" accept="image/*" onchange="handleQrFileUpload(event)" class="w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
                                 </div>
                             </div>
 
-                            <!-- Image Preview & Canvas hidden compression -->
-                            <div id="qrPreviewBox" class="hidden flex items-center gap-3 pt-2">
-                                <img id="qrPreviewImg" src="" alt="QR Code Preview" class="w-20 h-20 object-cover rounded-lg border border-slate-300 shadow-sm">
+                            <!-- Image Preview -->
+                            <div id="qrPreviewBox" class="hidden flex items-center gap-3 pt-1">
+                                <img id="qrPreviewImg" src="" alt="QR Code Preview" class="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-lg border border-slate-300 shadow-sm">
                                 <div>
-                                    <p class="text-xs font-semibold text-emerald-700"><i class="fa-solid fa-circle-check"></i> QR Code Attached & Compressed</p>
+                                    <p class="text-xs font-semibold text-emerald-700"><i class="fa-solid fa-circle-check"></i> QR Code Attached</p>
                                     <button type="button" onclick="removeQrImage()" class="text-xs text-rose-600 hover:underline mt-1">Remove QR Code</button>
                                 </div>
                             </div>
@@ -229,11 +296,11 @@
                         <!-- Notes Field -->
                         <div>
                             <label class="block text-xs font-medium text-slate-700 mb-1">Notes / Description (Optional)</label>
-                            <textarea id="expNotes" rows="2" placeholder="Add additional details like shop name or reason..." class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none transition"></textarea>
+                            <textarea id="expNotes" rows="2" placeholder="Add shop name or item details..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none transition"></textarea>
                         </div>
 
                         <!-- Submit Button -->
-                        <button type="submit" id="saveExpenseBtn" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">
+                        <button type="submit" id="saveExpenseBtn" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">
                             <i class="fa-solid fa-paper-plane"></i> Save Expense Item
                         </button>
                     </form>
@@ -241,14 +308,14 @@
 
                 <!-- Right Side Quick Overview Panel -->
                 <div class="space-y-4">
-                    <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-sm space-y-4">
+                    <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
                         <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
                             <h3 class="text-sm font-bold flex items-center gap-2">
-                                <i class="fa-solid fa-bolt text-amber-400"></i> Active Month Quick Stats
+                                <i class="fa-solid fa-bolt text-amber-400"></i> Active Month Summary
                             </h3>
-                            <span id="currentMonthYearLabel" class="text-xs text-slate-300 font-medium"></span>
+                            <span id="currentMonthYearLabel" class="text-xs text-slate-300 font-semibold"></span>
                         </div>
-                        <div class="space-y-3">
+                        <div class="space-y-2.5">
                             <div class="flex justify-between items-center text-xs">
                                 <span class="text-slate-300">Total Month Expenses:</span>
                                 <span id="statMonthTotal" class="font-bold text-sm text-white">₹0</span>
@@ -265,13 +332,13 @@
                     </div>
 
                     <!-- Quick WhatsApp Share Card -->
-                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
                         <div class="flex items-center gap-2 text-emerald-900 font-bold text-xs">
                             <i class="fa-brands fa-whatsapp text-emerald-600 text-base"></i> Share Expense Summary
                         </div>
-                        <p class="text-xs text-emerald-800">Instantly generate and copy a WhatsApp formatted breakdown of pending expenses for Admin.</p>
-                        <button onclick="shareWhatsAppSummary()" class="w-full mt-2 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-share-nodes"></i> Copy WhatsApp Summary Text
+                        <p class="text-xs text-emerald-800 leading-relaxed">Generate and copy a WhatsApp formatted breakdown of pending expenses for Admin settlement.</p>
+                        <button id="whatsappCopyBtn" type="button" onclick="shareWhatsAppSummary()" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-copy"></i> Copy WhatsApp Summary Text
                         </button>
                     </div>
                 </div>
@@ -281,37 +348,39 @@
         <!-- ================= TAB 2: EXPENSE HISTORY & FILTERS ================= -->
         <section id="sec-history" class="tab-content hidden space-y-4">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 pb-4 border-b border-slate-100">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 pb-4 border-b border-slate-100">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Expense History</h2>
-                        <p class="text-xs text-slate-500">Filter, search, and view all recorded family transactions.</p>
+                        <p class="text-xs text-slate-500">Filter and view all recorded family transactions.</p>
                     </div>
                     
                     <!-- Filters Row -->
-                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                        <!-- Member Filter -->
-                        <select id="filterMember" onchange="renderExpenseHistory()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
-                            <option value="ALL">All Family Members</option>
+                    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
+                        <select id="filterMember" onchange="renderExpenseHistory()" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
+                            <option value="ALL">All Members</option>
                         </select>
 
-                        <!-- Status Filter -->
-                        <select id="filterStatus" onchange="renderExpenseHistory()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
+                        <select id="filterStatus" onchange="renderExpenseHistory()" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
                             <option value="ALL">All Statuses</option>
-                            <option value="pending">Pending Admin Pay</option>
-                            <option value="paid">Already Paid / Settled</option>
+                            <option value="pending">Pending Admin</option>
+                            <option value="paid">Paid / Settled</option>
                         </select>
 
-                        <!-- Month & Year Filter -->
-                        <input type="month" id="filterMonth" onchange="renderExpenseHistory()" class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
+                        <input type="month" id="filterMonth" onchange="renderExpenseHistory()" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
 
-                        <button onclick="resetFilters()" class="px-3 py-1.5 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium transition">
+                        <button onclick="resetFilters()" class="px-3 py-2 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">
                             Reset
                         </button>
                     </div>
                 </div>
 
-                <!-- History Table / Cards -->
-                <div class="overflow-x-auto">
+                <!-- Mobile Card View (< 640px) -->
+                <div id="historyMobileCards" class="sm:hidden space-y-3">
+                    <!-- Populated via JavaScript -->
+                </div>
+
+                <!-- Desktop & Tablet Table View (>= 640px) -->
+                <div class="hidden sm:block overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-600">
                         <thead class="bg-slate-50 text-slate-700 uppercase text-[10px] font-bold border-y border-slate-200">
                             <tr>
@@ -333,31 +402,31 @@
         </section>
 
         <!-- ================= TAB 3: ADMIN SETTLEMENT & ADMIN SETTINGS ================= -->
-        <section id="sec-adminSettlement" class="tab-content hidden space-y-6">
+        <section id="sec-adminSettlement" class="tab-content hidden space-y-5">
 
             <!-- Locked State View -->
-            <div id="adminLockedNotice" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center max-w-md mx-auto my-8 space-y-4">
+            <div id="adminLockedNotice" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center max-w-md mx-auto my-6 space-y-4">
                 <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-2xl shadow-inner">
                     <i class="fa-solid fa-lock"></i>
                 </div>
                 <h3 class="text-base font-bold text-slate-900">Admin Mode Required</h3>
-                <p class="text-xs text-slate-500">Please unlock Admin Mode using your 4-digit PIN to process payments, settle expenses, and edit settings.</p>
+                <p class="text-xs text-slate-500">Unlock Admin Mode using your 4-digit PIN to process QR payments, settle bills, and manage members or categories.</p>
                 <button onclick="openAdminPinModal()" class="py-2.5 px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition shadow-sm">
-                    <i class="fa-solid fa-key mr-1"></i> Enter Admin PIN
+                    <i class="fa-solid fa-key mr-1.5"></i> Enter Admin PIN
                 </button>
             </div>
 
             <!-- Unlocked Admin View Content -->
-            <div id="adminUnlockedView" class="hidden space-y-6">
+            <div id="adminUnlockedView" class="hidden space-y-5">
 
                 <!-- 1. Pending Approvals & QR Scan-to-Pay Panel -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
-                    <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Pending Admin Payments & QR Pay</h2>
                             <p class="text-xs text-slate-500">Scan shopkeeper UPI QR codes to pay and mark items settled.</p>
                         </div>
-                        <span id="pendingItemsBadge" class="px-3 py-1 bg-amber-100 text-amber-800 font-bold text-xs rounded-full border border-amber-200">
+                        <span id="pendingItemsBadge" class="self-start sm:self-auto px-3 py-1 bg-amber-100 text-amber-800 font-bold text-xs rounded-full border border-amber-200">
                             0 Items Pending
                         </span>
                     </div>
@@ -369,20 +438,20 @@
                 </div>
 
                 <!-- 2. Admin Settings: Family Members & Categories Card -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
-                    <div class="pb-3 border-b border-slate-100 flex items-center justify-between">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+                    <div class="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                                <i class="fa-solid fa-sliders text-emerald-600"></i> Admin Settings: Family Members & Categories
+                                <i class="fa-solid fa-sliders text-emerald-600"></i> Admin Settings: Members & Categories
                             </h2>
-                            <p class="text-xs text-slate-500">Real-time synchronized across all devices in Firestore collection <code class="bg-slate-100 px-1 rounded text-slate-700">family_settings/config</code>.</p>
+                            <p class="text-xs text-slate-500">Real-time synchronized across all family devices.</p>
                         </div>
-                        <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                        <span class="self-start sm:self-auto text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
                             <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Sync Active
                         </span>
                     </div>
 
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                         
                         <!-- Panel A: Manage Family Members -->
                         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
@@ -391,13 +460,12 @@
                             </h3>
                             
                             <form onsubmit="handleAddMember(event)" class="flex gap-2">
-                                <input type="text" id="newMemberInput" required placeholder="Enter name (e.g. Didi)" class="flex-1 px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-sky-500 outline-none">
-                                <button type="submit" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition">
-                                    + Add Member
+                                <input type="text" id="newMemberInput" required placeholder="Enter name (e.g. Didi)" class="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                                <button type="submit" class="shrink-0 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition">
+                                    + Add
                                 </button>
                             </form>
 
-                            <!-- Members List Tags -->
                             <div>
                                 <label class="block text-[11px] font-medium text-slate-500 mb-2">Current Members:</label>
                                 <div id="membersPillList" class="flex flex-wrap gap-2">
@@ -414,47 +482,42 @@
 
                             <form onsubmit="handleAddCategory(event)" class="space-y-3">
                                 <div>
-                                    <input type="text" id="newCatLabel" required placeholder="Category Label (e.g. Medical)" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none">
+                                    <input type="text" id="newCatLabel" required placeholder="Category Label (e.g. Internet)" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
                                 </div>
                                 <div class="grid grid-cols-2 gap-2">
-                                    <div>
-                                        <select id="newCatIcon" class="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
-                                            <option value="🛒">🛒 Grocery</option>
-                                            <option value="🥛">🥛 Milk</option>
-                                            <option value="🥬">🥬 Vegetables</option>
-                                            <option value="🍎">🍎 Fruits</option>
-                                            <option value="💡">💡 Utilities</option>
-                                            <option value="✈️">✈️ Traveling</option>
-                                            <option value="🏫">🏫 School Fee</option>
-                                            <option value="📚">📚 Tuition Fee</option>
-                                            <option value="💊">💊 Medical</option>
-                                            <option value="⛽">⛽ Transport</option>
-                                            <option value="🏠">🏠 Household</option>
-                                            <option value="🎁">🎁 Gifts</option>
-                                            <option value="🔧">🔧 Maintenance</option>
-                                            <option value="🧾">🧾 Other / Bill</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <select id="newCatColor" class="w-full px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
-                                            <option value="emerald">Emerald</option>
-                                            <option value="sky">Sky Blue</option>
-                                            <option value="lime">Lime</option>
-                                            <option value="orange">Orange</option>
-                                            <option value="amber">Amber</option>
-                                            <option value="rose">Rose</option>
-                                            <option value="violet">Violet</option>
-                                            <option value="indigo">Indigo</option>
-                                            <option value="slate">Slate</option>
-                                        </select>
-                                    </div>
+                                    <select id="newCatIcon" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+                                        <option value="🛒">🛒 Grocery</option>
+                                        <option value="🥛">🥛 Milk</option>
+                                        <option value="🥬">🥬 Vegetables</option>
+                                        <option value="🍎">🍎 Fruits</option>
+                                        <option value="✈️">✈️ Traveling</option>
+                                        <option value="🏫">🏫 School Fee</option>
+                                        <option value="📚">📚 Tuition Fee</option>
+                                        <option value="💡">💡 Utilities</option>
+                                        <option value="💊">💊 Medical</option>
+                                        <option value="⛽">⛽ Transport</option>
+                                        <option value="🏠">🏠 Household</option>
+                                        <option value="🎁">🎁 Gifts</option>
+                                        <option value="🔧">🔧 Maintenance</option>
+                                        <option value="🧾">🧾 Other / Bill</option>
+                                    </select>
+                                    <select id="newCatColor" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+                                        <option value="emerald">Emerald</option>
+                                        <option value="sky">Sky Blue</option>
+                                        <option value="lime">Lime</option>
+                                        <option value="orange">Orange</option>
+                                        <option value="amber">Amber</option>
+                                        <option value="rose">Rose</option>
+                                        <option value="violet">Violet</option>
+                                        <option value="indigo">Indigo</option>
+                                        <option value="slate">Slate</option>
+                                    </select>
                                 </div>
                                 <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition">
                                     + Add New Category
                                 </button>
                             </form>
 
-                            <!-- Categories List Tags -->
                             <div>
                                 <label class="block text-[11px] font-medium text-slate-500 mb-2">Active Categories:</label>
                                 <div id="categoriesPillList" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
@@ -470,19 +533,19 @@
         </section>
 
         <!-- ================= TAB 4: CREDIT CARDS STATEMENT TRACKER ================= -->
-        <section id="sec-creditCards" class="tab-content hidden space-y-6">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
+        <section id="sec-creditCards" class="tab-content hidden space-y-5">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-slate-100">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Credit Card Statement & Monthly Bill Tracker</h2>
-                        <p class="text-xs text-slate-500">Track generated monthly bill amounts, billing months, due dates, and payment status.</p>
+                        <h2 class="text-base font-bold text-slate-900">Credit Card Statement & Monthly Bills</h2>
+                        <p class="text-xs text-slate-500">Log monthly generated bill amounts, billing month/year, and mark statements paid.</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <select id="cardFilterMonth" onchange="renderCreditCards()" class="px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <select id="cardFilterMonth" onchange="renderCreditCards()" class="flex-1 sm:flex-initial px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
                             <option value="ALL">All Billing Months</option>
                         </select>
-                        <button onclick="openCardModal()" class="py-2 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
-                            + Add Credit Card / Bill
+                        <button onclick="openCardModal()" class="shrink-0 py-2 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                            + Add Card / Bill
                         </button>
                     </div>
                 </div>
@@ -495,49 +558,104 @@
         </section>
 
         <!-- ================= TAB 5: LOANS & EMI TRACKER ================= -->
-        <section id="sec-loans" class="tab-content hidden space-y-6">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-6">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
+        <section id="sec-loans" class="tab-content hidden space-y-5">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-slate-100">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Loan & Monthly EMI Tracker</h2>
-                        <p class="text-xs text-slate-500">Manage Axis Bank and other loans, track EMI schedules, and log monthly EMI payments.</p>
+                        <p class="text-xs text-slate-500">Manage Axis Bank and other loans, track EMI tenure, and pay monthly EMIs.</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button onclick="quickAddAxisLoan()" class="py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-lg transition">
-                            + Quick Add Axis Bank Loan
+                    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                        <button onclick="quickAddAxisLoan()" class="flex-1 sm:flex-initial py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold rounded-lg transition text-center">
+                            + Axis Bank Loan
                         </button>
-                        <button onclick="openLoanModal()" class="py-2 px-3.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                        <button onclick="openLoanModal()" class="flex-1 sm:flex-initial py-2 px-3.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition shadow-sm text-center">
                             + Add New Loan
                         </button>
                     </div>
                 </div>
 
                 <!-- Loans Summary Bar -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                        <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Monthly EMI Commitment</p>
-                        <p id="loanSummaryMonthlyEmi" class="text-xl font-extrabold text-slate-900 mt-1">₹0</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Monthly EMI</p>
+                        <p id="loanSummaryMonthlyEmi" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">₹0</p>
                     </div>
-                    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
-                        <p class="text-[11px] font-semibold text-amber-800 uppercase">Pending EMIs This Month</p>
-                        <p id="loanSummaryPendingEmi" class="text-xl font-extrabold text-amber-700 mt-1">₹0</p>
+                    <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+                        <p class="text-[11px] font-semibold text-amber-800 uppercase">Pending EMIs</p>
+                        <p id="loanSummaryPendingEmi" class="text-lg sm:text-xl font-extrabold text-amber-700 mt-1">₹0</p>
                     </div>
-                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-                        <p class="text-[11px] font-semibold text-emerald-800 uppercase">Est. Total Principal Remaining</p>
-                        <p id="loanSummaryRemainingPrincipal" class="text-xl font-extrabold text-emerald-700 mt-1">₹0</p>
+                    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <p class="text-[11px] font-semibold text-emerald-800 uppercase">Remaining Principal</p>
+                        <p id="loanSummaryRemainingPrincipal" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-1">₹0</p>
                     </div>
                 </div>
 
                 <!-- Loans Grid -->
-                <div id="loansGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div id="loansGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Dynamic Loan Cards -->
                 </div>
             </div>
         </section>
 
         <!-- ================= TAB 6: ANALYTICS & CHARTS ================= -->
+        <section id="sec-analytics" class="tab-content hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">Category Spending Breakdown</h3>
+                    <p class="text-xs text-slate-500 mb-4">Distribution across categories for the selected month</p>
+                    <div class="relative h-64 w-full">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">Paid vs Pending Admin Settlement</h3>
+                    <p class="text-xs text-slate-500 mb-4">Comparison of settled expenses vs pending dues</p>
+                    <div class="relative h-64 w-full">
+                        <canvas id="monthlyTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= MOBILE FIXED BOTTOM NAVIGATION BAR (< 768px) ================= -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg no-print">
+        <div class="grid grid-cols-6 h-16">
+            <button onclick="switchTab('addExpense')" id="mob-tab-addExpense" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50/70">
+                <i class="fa-solid fa-plus-circle text-base"></i>
+                <span>Add</span>
+            </button>
+            <button onclick="switchTab('history')" id="mob-tab-history" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
+                <i class="fa-solid fa-list-check text-base"></i>
+                <span>History</span>
+            </button>
+            <button onclick="switchTab('adminSettlement')" id="mob-tab-adminSettlement" class="mob-tab-btn relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
+                <i class="fa-solid fa-building-columns text-base"></i>
+                <span>Admin</span>
+                <span id="mobPendingBadgeCount" class="hidden absolute top-1.5 right-2 bg-rose-500 text-white text-[9px] font-bold px-1 rounded-full leading-tight">0</span>
+            </button>
+            <button onclick="switchTab('creditCards')" id="mob-tab-creditCards" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
+                <i class="fa-solid fa-credit-card text-base"></i>
+                <span>Cards</span>
+            </button>
+            <button onclick="switchTab('loans')" id="mob-tab-loans" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
+                <i class="fa-solid fa-landmark text-base"></i>
+                <span>Loans</span>
+            </button>
+            <button onclick="switchTab('analytics')" id="mob-tab-analytics" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900">
+                <i class="fa-solid fa-chart-pie text-base"></i>
+                <span>Reports</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ================= MODALS ================= -->
+
     <!-- 1. Admin PIN Modal -->
-    <div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="adminPinModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 text-center space-y-4">
             <div class="w-12 h-12 bg-slate-900 text-amber-400 rounded-xl flex items-center justify-center mx-auto text-xl shadow-md">
                 <i class="fa-solid fa-key"></i>
@@ -547,115 +665,146 @@
                 <p class="text-xs text-slate-500 mt-1">Unlock Admin Mode to manage settlements and settings.</p>
             </div>
             <div>
-                <input type="password" id="adminPinInput" maxlength="4" placeholder="••••" class="w-36 text-center text-2xl font-bold tracking-widest py-2 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-slate-900 focus:border-slate-900 outline-none">
+                <input type="password" inputmode="numeric" id="adminPinInput" maxlength="4" placeholder="••••" class="w-36 text-center text-2xl font-bold tracking-widest py-2 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-slate-900 focus:border-slate-900 outline-none">
             </div>
             <div class="flex gap-2">
-                <button onclick="closeAdminPinModal()" class="flex-1 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Cancel</button>
-                <button onclick="verifyAdminPin()" class="flex-1 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-lg">Unlock Admin</button>
+                <button onclick="closeAdminPinModal()" class="flex-1 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Cancel</button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2.5 text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white rounded-xl">Unlock Admin</button>
             </div>
         </div>
     </div>
 
     <!-- 2. QR Code Scan-to-Pay Modal -->
-    <div id="qrPayModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 text-center space-y-4">
+    <div id="qrPayModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 text-center space-y-4">
             <div class="flex justify-between items-center pb-2 border-b border-slate-100">
                 <h3 class="text-sm font-bold text-slate-900">Scan Shopkeeper QR Code</h3>
-                <button onclick="closeQrPayModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeQrPayModal()" class="text-slate-400 hover:text-slate-600 text-base p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
             
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col items-center">
-                <img id="qrModalImage" src="" alt="Shopkeeper QR Code" class="max-h-64 object-contain rounded-lg border border-slate-300 shadow-sm mb-3">
+                <img id="qrModalImage" src="" alt="Shopkeeper QR Code" class="max-h-60 object-contain rounded-lg border border-slate-300 shadow-sm mb-3">
                 <p id="qrModalTitle" class="text-sm font-bold text-slate-800"></p>
                 <p id="qrModalAmount" class="text-lg font-extrabold text-emerald-600 mt-0.5"></p>
-                <p id="qrModalUpi" class="text-xs text-slate-500 font-mono mt-1"></p>
+                <p id="qrModalUpi" class="text-xs text-slate-500 font-mono mt-1 break-all"></p>
             </div>
 
             <div class="flex gap-2">
-                <button onclick="closeQrPayModal()" class="flex-1 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg">Close</button>
-                <button id="confirmPayBtn" onclick="" class="flex-1 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm">
-                    <i class="fa-solid fa-circle-check"></i> Mark Paid & Settled
+                <button onclick="closeQrPayModal()" class="flex-1 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Close</button>
+                <button id="confirmPayBtn" onclick="" class="flex-1 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm">
+                    <i class="fa-solid fa-circle-check mr-1"></i> Mark Paid
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- 3. Export & Statement Modal -->
-    <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+    <!-- 3. Export & Statement Modal (Monthly / Yearly CSV & Print) -->
+    <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4">
             <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-file-export text-teal-600"></i> Export & Print Reports</h3>
-                <button onclick="closeExportModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+                <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-file-export text-teal-600 mr-1.5"></i> Export & Print Reports</h3>
+                <button onclick="closeExportModal()" class="text-slate-400 hover:text-slate-600 text-base p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <div class="space-y-3">
                 <div>
-                    <label class="block text-xs font-medium text-slate-700 mb-1">Select Month / Period:</label>
-                    <input type="month" id="exportMonthSelect" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Report Scope:</label>
+                    <select id="exportScopeSelect" onchange="toggleExportScopeFields()" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
+                        <option value="monthly">Monthly Report (Specific Month & Year)</option>
+                        <option value="yearly">Full Yearly Report (All 12 Months)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div id="exportMonthFieldWrapper">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Month:</label>
+                        <select id="exportMonthDropdown" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+                            <option value="01">January</option>
+                            <option value="02">February</option>
+                            <option value="03">March</option>
+                            <option value="04">April</option>
+                            <option value="05">May</option>
+                            <option value="06">June</option>
+                            <option value="07">July</option>
+                            <option value="08">August</option>
+                            <option value="09">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                    <div id="exportYearFieldWrapper">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Year:</label>
+                        <select id="exportYearDropdown" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+                            <option value="2024">2024</option>
+                            <option value="2025">2025</option>
+                            <option value="2026">2026</option>
+                            <option value="2027">2027</option>
+                            <option value="2028">2028</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3 pt-2">
                     <button onclick="downloadCSVReport()" class="py-3 px-3 bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 rounded-xl text-xs font-bold transition flex flex-col items-center gap-1 text-center">
                         <i class="fa-solid fa-file-csv text-lg text-emerald-600"></i>
-                        <span>Download CSV Report</span>
+                        <span>Download CSV</span>
                     </button>
 
                     <button onclick="triggerPrintStatement()" class="py-3 px-3 bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 rounded-xl text-xs font-bold transition flex flex-col items-center gap-1 text-center">
                         <i class="fa-solid fa-print text-lg text-sky-600"></i>
-                        <span>Print Monthly Statement</span>
+                        <span>Print Statement</span>
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 4. Custom Message / Alert Modal (Replaces native alert) -->
-    <div id="customAlertModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- 4. Custom Message / Alert Modal -->
+    <div id="customAlertModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-xs w-full p-5 text-center space-y-3">
             <div id="alertModalIcon" class="w-10 h-10 rounded-full flex items-center justify-center mx-auto text-lg"></div>
             <h4 id="alertModalTitle" class="text-sm font-bold text-slate-900"></h4>
             <p id="alertModalMessage" class="text-xs text-slate-600"></p>
-            <button onclick="closeCustomAlert()" class="w-full py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg">OK</button>
+            <button onclick="closeCustomAlert()" class="w-full py-2.5 bg-slate-900 text-white text-xs font-semibold rounded-xl">OK</button>
         </div>
     </div>
 
     <!-- 5. Add / Edit Credit Card & Monthly Statement Modal -->
-    <div id="creditCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+    <div id="creditCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center pb-2 border-b border-slate-100">
                 <h3 id="cardModalTitle" class="text-sm font-bold text-slate-900"><i class="fa-solid fa-credit-card text-indigo-600 mr-1.5"></i> Credit Card & Monthly Bill</h3>
-                <button onclick="closeCardModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeCardModal()" class="text-slate-400 hover:text-slate-600 text-base p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form onsubmit="handleSaveCard(event)" class="space-y-3.5">
                 <input type="hidden" id="editCardId" value="">
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-3 gap-2.5">
                     <div class="col-span-2">
                         <label class="block text-xs font-medium text-slate-700 mb-1">Card Name / Bank *</label>
-                        <input type="text" id="cardName" required placeholder="e.g. HDFC Millennia, Axis Ace" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="text" id="cardName" required placeholder="e.g. HDFC Millennia" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-700 mb-1">Last 4 Digits *</label>
-                        <input type="text" id="cardDigits" maxlength="4" required placeholder="1234" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="text" inputmode="numeric" id="cardDigits" maxlength="4" required placeholder="1234" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                 </div>
 
-                <!-- Generated Bill Amount & Credit Limit -->
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-bold text-indigo-900 mb-1">Generated Bill Amount (₹) *</label>
+                        <label class="block text-xs font-bold text-indigo-900 mb-1">Generated Bill (₹) *</label>
                         <input type="number" id="cardBillAmount" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 text-sm font-bold text-slate-900 rounded-lg border-2 border-indigo-300 bg-indigo-50/40 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">Total Credit Limit (₹)</label>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Credit Limit (₹)</label>
                         <input type="number" id="cardCreditLimit" step="1" min="0" placeholder="e.g. 100000" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                 </div>
 
-                <!-- Billing Month & Billing Year -->
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
                     <label class="block text-xs font-semibold text-slate-700">Statement Billing Month & Year *</label>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-2 gap-2.5">
                         <select id="cardBillMonth" required class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
                             <option value="01">January</option>
                             <option value="02">February</option>
@@ -667,21 +816,20 @@
                             <option value="08">August</option>
                             <option value="09">September</option>
                             <option value="10">October</option>
-                            <option value="11" selected>November</option>
+                            <option value="11">November</option>
                             <option value="12">December</option>
                         </select>
                         <select id="cardBillYear" required class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
                             <option value="2024">2024</option>
                             <option value="2025">2025</option>
-                            <option value="2026" selected>2026</option>
+                            <option value="2026">2026</option>
                             <option value="2027">2027</option>
                             <option value="2028">2028</option>
                         </select>
                     </div>
                 </div>
 
-                <!-- Due Day & Payment Status -->
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-xs font-medium text-slate-700 mb-1">Due Day of Month *</label>
                         <input type="number" id="cardStatementDay" min="1" max="31" required placeholder="e.g. 15" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
@@ -689,7 +837,7 @@
                     <div>
                         <label class="block text-xs font-medium text-slate-700 mb-1">Bill Status *</label>
                         <select id="cardBillStatus" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
-                            <option value="unpaid">Unpaid / Bill Due</option>
+                            <option value="unpaid">Unpaid / Due</option>
                             <option value="paid">Paid / Settled</option>
                         </select>
                     </div>
@@ -704,16 +852,16 @@
     </div>
 
     <!-- 6. Add / Edit Loan & EMI Modal -->
-    <div id="loanModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+    <div id="loanModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center pb-2 border-b border-slate-100">
                 <h3 id="loanModalTitle" class="text-sm font-bold text-slate-900"><i class="fa-solid fa-landmark text-rose-600 mr-1.5"></i> Add / Edit Loan & EMI</h3>
-                <button onclick="closeLoanModal()" class="text-slate-400 hover:text-slate-600 text-sm"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeLoanModal()" class="text-slate-400 hover:text-slate-600 text-base p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
             <form onsubmit="handleSaveLoan(event)" class="space-y-3.5">
                 <input type="hidden" id="editLoanId" value="">
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-xs font-medium text-slate-700 mb-1">Bank / Loan Name *</label>
                         <input type="text" id="loanName" required placeholder="e.g. Axis Bank Loan" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-slate-800 outline-none">
@@ -730,36 +878,36 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">Total Loan Principal (₹) *</label>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Loan Principal (₹) *</label>
                         <input type="number" id="loanPrincipal" step="1" min="1" required placeholder="e.g. 500000" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-slate-800 outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-rose-900 mb-1">Monthly EMI Amount (₹) *</label>
+                        <label class="block text-xs font-bold text-rose-900 mb-1">Monthly EMI (₹) *</label>
                         <input type="number" id="loanEmiAmount" step="0.01" min="1" required placeholder="e.g. 12500" class="w-full px-3 py-2 text-sm font-bold text-slate-900 rounded-lg border-2 border-rose-300 bg-rose-50/40 focus:ring-2 focus:ring-rose-500 outline-none">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-3 gap-2">
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">EMI Due Day *</label>
-                        <input type="number" id="loanDueDay" min="1" max="31" required placeholder="e.g. 5" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Due Day *</label>
+                        <input type="number" id="loanDueDay" min="1" max="31" required placeholder="5" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">Total Months *</label>
-                        <input type="number" id="loanTotalTenure" min="1" max="360" required placeholder="e.g. 36" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Tenure (Mo) *</label>
+                        <input type="number" id="loanTotalTenure" min="1" max="360" required placeholder="36" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-700 mb-1">Paid EMIs *</label>
-                        <input type="number" id="loanPaidEmis" min="0" max="360" required placeholder="e.g. 10" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300">
+                        <input type="number" id="loanPaidEmis" min="0" max="360" required placeholder="0" class="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-300">
                     </div>
                 </div>
 
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
                     <label class="block text-xs font-semibold text-slate-700">Active EMI Billing Month & Status</label>
                     <div class="grid grid-cols-3 gap-2">
-                        <select id="loanActiveMonth" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+                        <select id="loanActiveMonth" class="px-2 py-2 text-xs rounded-lg border border-slate-300 bg-white">
                             <option value="01">Jan</option>
                             <option value="02">Feb</option>
                             <option value="03">Mar</option>
@@ -770,17 +918,17 @@
                             <option value="08">Aug</option>
                             <option value="09">Sep</option>
                             <option value="10">Oct</option>
-                            <option value="11" selected>Nov</option>
+                            <option value="11">Nov</option>
                             <option value="12">Dec</option>
                         </select>
-                        <select id="loanActiveYear" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white">
+                        <select id="loanActiveYear" class="px-2 py-2 text-xs rounded-lg border border-slate-300 bg-white">
                             <option value="2024">2024</option>
                             <option value="2025">2025</option>
-                            <option value="2026" selected>2026</option>
+                            <option value="2026">2026</option>
                             <option value="2027">2027</option>
                             <option value="2028">2028</option>
                         </select>
-                        <select id="loanCurrentStatus" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
+                        <select id="loanCurrentStatus" class="px-2 py-2 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
                             <option value="due">EMI Due</option>
                             <option value="paid">EMI Paid</option>
                         </select>
@@ -795,7 +943,7 @@
         </div>
     </div>
 
-    <!-- Printable Statement Container (Only visible during window.print) -->
+    <!-- Printable Statement Container -->
     <div id="printableStatement" class="hidden print-only p-8">
         <div class="text-center mb-6">
             <h1 class="text-2xl font-bold">Family Expense Statement</h1>
@@ -813,16 +961,14 @@
                     <th class="border border-gray-300 p-2 text-right">Amount (₹)</th>
                 </tr>
             </thead>
-            <tbody id="printableTableBody">
-                <!-- Dynamic Rows -->
-            </tbody>
+            <tbody id="printableTableBody"></tbody>
         </table>
         <div class="mt-4 text-right font-bold text-sm">
             Total Expense: <span id="printHeaderTotal">₹0</span>
         </div>
     </div>
 
-    <!-- Application JavaScript Logic -->
+    <!-- ================= APPLICATION JAVASCRIPT LOGIC ================= -->
     <script>
         // --- 1. Firebase Firestore Setup ---
         const firebaseConfig = {
@@ -852,48 +998,72 @@
             '09': 'September', '10': 'October', '11': 'November', '12': 'December'
         };
 
-        // Default Family Members & Categories
-        let familyMembers = ['Papa', 'Mummy', 'Bhai', 'Vikash'];
-        let familyCategories = [
+        const DEFAULT_CATEGORIES = [
             { id: 'grocery', label: 'Grocery', icon: '🛒', color: 'emerald' },
             { id: 'milk', label: 'Milk', icon: '🥛', color: 'sky' },
             { id: 'vegetables', label: 'Vegetables', icon: '🥬', color: 'lime' },
             { id: 'fruits', label: 'Fruits', icon: '🍎', color: 'orange' },
-            { id: 'bills', label: 'Bills & Utilities', icon: '💡', color: 'amber' },
             { id: 'traveling', label: 'Traveling', icon: '✈️', color: 'indigo' },
             { id: 'school_fee', label: 'School Fee', icon: '🏫', color: 'amber' },
             { id: 'tuition_fee', label: 'Tuition Fee', icon: '📚', color: 'violet' },
+            { id: 'bills', label: 'Bills & Utilities', icon: '💡', color: 'amber' },
             { id: 'medical', label: 'Medical', icon: '💊', color: 'rose' },
             { id: 'transport', label: 'Transport', icon: '⛽', color: 'violet' },
             { id: 'household', label: 'Household', icon: '🏠', color: 'indigo' },
             { id: 'other', label: 'Other', icon: '🧾', color: 'slate' }
         ];
 
+        let familyMembers = ['Papa', 'Mummy', 'Bhai', 'Vikash'];
+        let familyCategories = [...DEFAULT_CATEGORIES];
+
         let expensesList = [];
         let creditCardsList = [];
         let loansList = [];
 
-        // Chart Instances
         let categoryChartInstance = null;
         let monthlyTrendChartInstance = null;
 
+        function getSelectedPeriod() {
+            const m = document.getElementById('headerMonthSelect').value;
+            const y = document.getElementById('headerYearSelect').value;
+            return `${y}-${m}`;
+        }
+
         // --- 3. Initialization ---
         window.addEventListener('DOMContentLoaded', () => {
-            // Set default date to today
-            const today = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
+            const currentYear = String(now.getFullYear());
+
             document.getElementById('expDate').value = today;
-            
-            // Set current month filter default
-            const currentMonth = new Date().toISOString().slice(0, 7);
-            document.getElementById('filterMonth').value = currentMonth;
-            document.getElementById('exportMonthSelect').value = currentMonth;
-            document.getElementById('currentMonthYearLabel').innerText = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            document.getElementById('headerMonthSelect').value = currentMonth;
+            document.getElementById('headerYearSelect').value = currentYear;
+            document.getElementById('filterMonth').value = `${currentYear}-${currentMonth}`;
+            document.getElementById('exportMonthDropdown').value = currentMonth;
+            document.getElementById('exportYearDropdown').value = currentYear;
+            document.getElementById('currentMonthYearLabel').innerText = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+
+            // Render default categories & members IMMEDIATELY before Firestore responds
+            updateDropdownsAndAdminSettingsUI();
 
             // Initialize Firestore Sync
             initFirestoreListeners();
         });
 
-        // Custom Modal Alert replacement
+        function handleHeaderPeriodChange() {
+            const m = document.getElementById('headerMonthSelect').value;
+            const y = document.getElementById('headerYearSelect').value;
+            const period = `${y}-${m}`;
+
+            document.getElementById('currentMonthYearLabel').innerText = `${MONTH_NAMES[m]} ${y}`;
+            document.getElementById('filterMonth').value = period;
+            document.getElementById('exportMonthDropdown').value = m;
+            document.getElementById('exportYearDropdown').value = y;
+
+            renderAllViews();
+        }
+
         function showAlert(title, message, type = 'info') {
             const modal = document.getElementById('customAlertModal');
             const iconBox = document.getElementById('alertModalIcon');
@@ -924,26 +1094,22 @@
             const syncStatus = document.getElementById('syncStatus');
             const syncText = document.getElementById('syncStatusText');
 
-            // 1. Sync Settings (family_settings/config) with automatic migration for new built-in categories
+            // 1. Sync Settings (family_settings/config) with automatic migration
             db.collection('family_settings').doc('config').onSnapshot(doc => {
                 if (doc.exists) {
                     const data = doc.data();
-                    if (data.members && Array.isArray(data.members)) familyMembers = data.members;
-                    if (data.categories && Array.isArray(data.categories)) {
-                        familyCategories = data.categories;
-                        // Ensure Traveling, School Fee, Tuition Fee are seamlessly merged if missing
-                        const requiredNewCategories = [
-                            { id: 'traveling', label: 'Traveling', icon: '✈️', color: 'indigo' },
-                            { id: 'school_fee', label: 'School Fee', icon: '🏫', color: 'amber' },
-                            { id: 'tuition_fee', label: 'Tuition Fee', icon: '📚', color: 'violet' }
-                        ];
+                    if (data.members && Array.isArray(data.members) && data.members.length > 0) {
+                        familyMembers = data.members;
+                    }
+                    if (data.categories && Array.isArray(data.categories) && data.categories.length > 0) {
+                        familyCategories = [...data.categories];
                         let addedMissing = false;
-                        requiredNewCategories.forEach(reqCat => {
+                        DEFAULT_CATEGORIES.forEach(defCat => {
                             const exists = familyCategories.some(c =>
-                                c.id === reqCat.id || c.label.toLowerCase() === reqCat.label.toLowerCase()
+                                c.id === defCat.id || c.label.toLowerCase() === defCat.label.toLowerCase()
                             );
                             if (!exists) {
-                                familyCategories.push(reqCat);
+                                familyCategories.push(defCat);
                                 addedMissing = true;
                             }
                         });
@@ -955,7 +1121,6 @@
                         }
                     }
                 } else {
-                    // Seed initial config
                     db.collection('family_settings').doc('config').set({
                         members: familyMembers,
                         categories: familyCategories
@@ -972,13 +1137,12 @@
                 snapshot.forEach(doc => {
                     expensesList.push({ id: doc.id, ...doc.data() });
                 });
-                syncStatus.className = "inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+                syncStatus.className = "inline-block w-2 h-2 shrink-0 rounded-full bg-emerald-500 animate-pulse";
                 syncText.innerText = "Live Cloud Sync Active";
-                
                 renderAllViews();
             }, err => {
                 console.error("Expenses sync error:", err);
-                syncStatus.className = "inline-block w-2 h-2 rounded-full bg-rose-500";
+                syncStatus.className = "inline-block w-2 h-2 shrink-0 rounded-full bg-rose-500";
                 syncText.innerText = "Offline Mode";
             });
 
@@ -1004,9 +1168,13 @@
             });
         }
 
-        // Update Member & Category dropdowns dynamically
+        function selectQuickCategory(catId) {
+            const expCatSelect = document.getElementById('expCategory');
+            expCatSelect.value = catId;
+            updateDropdownsAndAdminSettingsUI();
+        }
+
         function updateDropdownsAndAdminSettingsUI() {
-            // Category Select in Form
             const expCatSelect = document.getElementById('expCategory');
             const prevCat = expCatSelect.value;
             expCatSelect.innerHTML = familyCategories.map(cat => 
@@ -1023,82 +1191,52 @@
                 quickGrid.innerHTML = familyCategories.map(cat => {
                     const isSelected = cat.id === selectedCat;
                     return `
-                        <button type="button" onclick="selectQuickCategory('${cat.id}')" class="p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 ${isSelected ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/30 font-bold' : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 text-slate-700 font-medium'}">
+                        <button type="button" onclick="selectQuickCategory('${cat.id}')" class="p-2 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 min-h-[58px] ${isSelected ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/30 font-bold shadow-xs' : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 text-slate-700 font-medium'}">
                             <span class="text-base leading-none">${cat.icon}</span>
-                            <span class="text-[11px] truncate w-full">${cat.label}</span>
+                            <span class="text-[11px] leading-tight truncate w-full px-0.5">${cat.label}</span>
                         </button>
                     `;
                 }).join('');
             }
-                updateDropdownsAndAdminSettingsUI();
-            }, err => {
-                console.error("Settings sync error:", err);
-            });
-
-            // 2. Sync Expenses (family_expenses)
-            db.collection('family_expenses').orderBy('date', 'desc').onSnapshot(snapshot => {
-                expensesList = [];
-                snapshot.forEach(doc => {
-                    expensesList.push({ id: doc.id, ...doc.data() });
-                });
-                syncStatus.className = "inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
-                syncText.innerText = "Firestore Live Syncing";
-                
-                renderAllViews();
-            // Categories List Tags
-            const categoriesPillList = document.getElementById('categoriesPillList');
-            categoriesPillList.innerHTML = familyCategories.map(cat => `
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold badge-color-${cat.color} border">
-                    <span class="mr-1">${cat.icon}</span> ${cat.label}
-                    <button onclick="handleDeleteCategory('${cat.id}')" class="ml-1.5 hover:text-rose-600 focus:outline-none">&times;</button>
-                </span>
-            `).join('');
-        }
-
-        function selectQuickCategory(catId) {
-            const expCatSelect = document.getElementById('expCategory');
-            expCatSelect.value = catId;
-            updateDropdownsAndAdminSettingsUI();
-        }
-
-        // Update Member & Category dropdowns dynamically
-        function updateDropdownsAndAdminSettingsUI() {
-            // Category Select in Form
-            const expCatSelect = document.getElementById('expCategory');
-            expCatSelect.innerHTML = familyCategories.map(cat => 
-                `<option value="${cat.id}">${cat.icon} ${cat.label}</option>`
-            ).join('');
 
             // Member Select in Form
             const expPaidBySelect = document.getElementById('expPaidBy');
+            const prevMember = expPaidBySelect.value;
             expPaidBySelect.innerHTML = familyMembers.map(m => 
                 `<option value="${m}">${m}</option>`
             ).join('');
+            if (prevMember && familyMembers.includes(prevMember)) {
+                expPaidBySelect.value = prevMember;
+            }
 
             // Member Filter in History
             const filterMemberSelect = document.getElementById('filterMember');
             const currentSelected = filterMemberSelect.value;
-            filterMemberSelect.innerHTML = `<option value="ALL">All Family Members</option>` + 
+            filterMemberSelect.innerHTML = `<option value="ALL">All Members</option>` + 
                 familyMembers.map(m => `<option value="${m}">${m}</option>`).join('');
             filterMemberSelect.value = currentSelected || 'ALL';
 
             // Admin Settings Member Pills
             const membersPillList = document.getElementById('membersPillList');
-            membersPillList.innerHTML = familyMembers.map(m => `
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 border border-sky-200">
-                    ${m}
-                    <button onclick="handleDeleteMember('${m}')" class="ml-1.5 text-sky-600 hover:text-rose-600 focus:outline-none">&times;</button>
-                </span>
-            `).join('');
+            if (membersPillList) {
+                membersPillList.innerHTML = familyMembers.map(m => `
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 border border-sky-200">
+                        ${m}
+                        <button type="button" onclick="handleDeleteMember('${m}')" class="ml-1.5 text-sky-600 hover:text-rose-600 focus:outline-none">&times;</button>
+                    </span>
+                `).join('');
+            }
 
             // Admin Settings Category Pills
             const categoriesPillList = document.getElementById('categoriesPillList');
-            categoriesPillList.innerHTML = familyCategories.map(cat => `
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold badge-color-${cat.color} border">
-                    <span class="mr-1">${cat.icon}</span> ${cat.label}
-                    <button onclick="handleDeleteCategory('${cat.id}')" class="ml-1.5 hover:text-rose-600 focus:outline-none">&times;</button>
-                </span>
-            `).join('');
+            if (categoriesPillList) {
+                categoriesPillList.innerHTML = familyCategories.map(cat => `
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold badge-color-${cat.color} border">
+                        <span class="mr-1">${cat.icon}</span> ${cat.label}
+                        <button type="button" onclick="handleDeleteCategory('${cat.id}')" class="ml-1.5 hover:text-rose-600 focus:outline-none">&times;</button>
+                    </span>
+                `).join('');
+            }
         }
 
         // --- 5. Form Dynamic Interactions ---
@@ -1110,25 +1248,24 @@
             const lblPending = document.getElementById('lblStatusPending');
 
             if (status === 'paid') {
-                lblPaid.className = "flex items-center justify-center p-3 rounded-lg border-2 border-emerald-500 bg-emerald-50 cursor-pointer transition text-xs font-bold text-emerald-900";
-                lblPending.className = "flex items-center justify-center p-3 rounded-lg border border-slate-300 bg-white cursor-pointer hover:border-amber-400 transition text-xs font-medium text-slate-700";
+                lblPaid.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 cursor-pointer transition text-xs font-bold text-emerald-900 text-center";
+                lblPending.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-amber-400 transition text-xs font-medium text-slate-700 text-center";
                 
-                wrapper.className = "p-3 rounded-lg bg-emerald-100/70 border border-emerald-300 transition-all";
+                wrapper.className = "p-3 rounded-xl bg-emerald-100/70 border border-emerald-300 transition-all";
                 label.className = "block text-xs font-bold text-emerald-950 mb-1.5";
                 label.innerHTML = '<i class="fa-solid fa-hand-holding-dollar text-emerald-700 mr-1"></i> Who Paid Locally? *';
                 select.className = "w-full px-3.5 py-2 text-sm rounded-lg border border-emerald-400 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-slate-900 transition";
             } else {
-                lblPending.className = "flex items-center justify-center p-3 rounded-lg border-2 border-amber-500 bg-amber-50 cursor-pointer transition text-xs font-bold text-amber-900";
-                lblPaid.className = "flex items-center justify-center p-3 rounded-lg border border-slate-300 bg-white cursor-pointer hover:border-emerald-400 transition text-xs font-medium text-slate-700";
+                lblPending.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50 cursor-pointer transition text-xs font-bold text-amber-900 text-center";
+                lblPaid.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-emerald-400 transition text-xs font-medium text-slate-700 text-center";
                 
-                wrapper.className = "p-3 rounded-lg bg-amber-100/60 border border-amber-200 transition-all";
+                wrapper.className = "p-3 rounded-xl bg-amber-100/60 border border-amber-200 transition-all";
                 label.className = "block text-xs font-bold text-amber-900 mb-1.5";
                 label.innerHTML = '<i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Entered By (Family Member) *';
                 select.className = "w-full px-3.5 py-2 text-sm rounded-lg border border-amber-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none font-medium text-slate-800 transition";
             }
         }
 
-        // Compression canvas for QR Image Upload
         function handleQrFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1206,12 +1343,12 @@
                     renderAllViews();
                 }
 
-                // Reset form
                 document.getElementById('expenseForm').reset();
                 const today = new Date().toISOString().split('T')[0];
                 document.getElementById('expDate').value = today;
                 removeQrImage();
                 handlePaymentStatusChange('pending');
+                updateDropdownsAndAdminSettingsUI();
 
                 showAlert('Success', 'Expense recorded successfully!', 'success');
             } catch (err) {
@@ -1220,7 +1357,7 @@
             }
         }
 
-        // --- 7. Admin Settings Actions (Members & Categories) ---
+        // --- 7. Admin Settings Actions ---
         async function handleAddMember(e) {
             e.preventDefault();
             if (!isAdminUnlocked) return;
@@ -1302,7 +1439,7 @@
             }
         }
 
-        // --- 8. Render Views & History Table ---
+        // --- 8. Render Views & History ---
         function renderAllViews() {
             renderExpenseHistory();
             renderAdminSettlement();
@@ -1312,6 +1449,7 @@
 
         function renderExpenseHistory() {
             const tbody = document.getElementById('historyTableBody');
+            const mobileContainer = document.getElementById('historyMobileCards');
             const memberFilter = document.getElementById('filterMember').value;
             const statusFilter = document.getElementById('filterStatus').value;
             const monthFilter = document.getElementById('filterMonth').value;
@@ -1325,20 +1463,17 @@
 
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">No expenses found matching the selected filters.</td></tr>`;
+                mobileContainer.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">No expenses found matching the selected filters.</div>`;
                 return;
             }
 
+            // Desktop Table Rows
             tbody.innerHTML = filtered.map(item => {
                 const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
                 const isPaid = item.status === 'paid';
-                
-                // Badge Logic
-                let memberBadgeHTML = "";
-                if (isPaid) {
-                    memberBadgeHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check mr-1 text-[10px]"></i> Paid by ${item.paidBy || 'Member'}</span>`;
-                } else {
-                    memberBadgeHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1 text-[10px]"></i> Added by ${item.paidBy || 'Member'} • Pending Admin</span>`;
-                }
+                const memberBadgeHTML = isPaid
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check mr-1 text-[10px]"></i> Paid by ${item.paidBy || 'Member'}</span>`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1 text-[10px]"></i> Added by ${item.paidBy || 'Member'} • Pending Admin</span>`;
 
                 return `
                     <tr class="hover:bg-slate-50/80 transition">
@@ -1352,9 +1487,7 @@
                             <div class="font-bold text-slate-900">${item.title}</div>
                             ${item.notes ? `<div class="text-[11px] text-slate-500">${item.notes}</div>` : ''}
                         </td>
-                        <td class="py-3 px-3 whitespace-nowrap">
-                            ${memberBadgeHTML}
-                        </td>
+                        <td class="py-3 px-3 whitespace-nowrap">${memberBadgeHTML}</td>
                         <td class="py-3 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">
                             ₹${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </td>
@@ -1366,15 +1499,15 @@
                         <td class="py-3 px-3 text-center whitespace-nowrap">
                             <div class="flex items-center justify-center space-x-2">
                                 ${item.qrImage || item.upiId ? `
-                                    <button onclick="openQrModal('${item.id}')" class="p-1 text-indigo-600 hover:text-indigo-800" title="View UPI / QR">
+                                    <button onclick="openQrModal('${item.id}')" class="p-1.5 text-indigo-600 hover:text-indigo-800" title="View UPI / QR">
                                         <i class="fa-solid fa-qrcode"></i>
                                     </button>
                                 ` : ''}
                                 ${isAdminUnlocked ? `
-                                    <button onclick="toggleExpenseStatus('${item.id}')" class="p-1 text-slate-500 hover:text-emerald-600" title="Toggle Paid Status">
+                                    <button onclick="toggleExpenseStatus('${item.id}')" class="p-1.5 text-slate-500 hover:text-emerald-600" title="Toggle Paid Status">
                                         <i class="fa-solid fa-arrows-rotate"></i>
                                     </button>
-                                    <button onclick="deleteExpenseItem('${item.id}')" class="p-1 text-slate-400 hover:text-rose-600" title="Delete Expense">
+                                    <button onclick="deleteExpenseItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600" title="Delete Expense">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
                                 ` : ''}
@@ -1383,57 +1516,45 @@
                     </tr>
                 `;
             }).join('');
-        }
 
-        // --- 9. Admin Settlement Tab Content ---
-        function renderAdminSettlement() {
-            const pendingList = expensesList.filter(i => i.status === 'pending');
-            const badgeCount = document.getElementById('pendingBadgeCount');
-            const pendingItemsBadge = document.getElementById('pendingItemsBadge');
-            const pendingAdminList = document.getElementById('pendingAdminList');
-
-            if (pendingList.length > 0) {
-                badgeCount.innerText = pendingList.length;
-                badgeCount.classList.remove('hidden');
-            } else {
-                badgeCount.classList.add('hidden');
-            }
-
-            pendingItemsBadge.innerText = `${pendingList.length} Items Pending Admin Pay`;
-
-            if (pendingList.length === 0) {
-                pendingAdminList.innerHTML = `<div class="col-span-full py-8 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">All expenses are completely settled! No pending Admin payments.</div>`;
-                return;
-            }
-
-            pendingAdminList.innerHTML = pendingList.map(item => {
+            // Mobile Card List
+            mobileContainer.innerHTML = filtered.map(item => {
                 const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
+                const isPaid = item.status === 'paid';
                 return `
-                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col justify-between space-y-3">
-                        <div>
-                            <div class="flex justify-between items-start">
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded badge-color-${catObj.color} border">
-                                    ${catObj.icon} ${catObj.label}
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold badge-color-${catObj.color} border">
+                                    <span class="mr-1">${catObj.icon}</span> ${catObj.label}
                                 </span>
-                                <span class="text-xs font-semibold text-slate-500">${item.date}</span>
+                                <h4 class="font-bold text-sm text-slate-900 mt-1 truncate">${item.title}</h4>
                             </div>
-                            <h4 class="font-bold text-slate-900 text-sm mt-2">${item.title}</h4>
-                            <p class="text-xs font-semibold text-amber-800 mt-1"><i class="fa-solid fa-user-tag"></i> Added by: <strong>${item.paidBy || 'Member'}</strong></p>
-                            <p class="text-lg font-extrabold text-slate-900 mt-1">₹${item.amount.toLocaleString('en-IN')}</p>
+                            <div class="text-right shrink-0">
+                                <div class="text-sm font-extrabold text-slate-900">₹${item.amount.toLocaleString('en-IN')}</div>
+                                <div class="text-[10px] text-slate-500">${item.date}</div>
+                            </div>
                         </div>
-
-                        <div class="pt-2 border-t border-slate-200 space-y-2">
-                            ${item.qrImage ? `
-                                <button onclick="openQrModal('${item.id}')" class="w-full py-1.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 border border-indigo-200">
-                                    <i class="fa-solid fa-qrcode"></i> Scan QR & Pay Shopkeeper
-                                </button>
-                            ` : item.upiId ? `
-                                <div class="text-[11px] bg-slate-200/70 px-2 py-1 rounded text-slate-700 font-mono text-center">UPI: ${item.upiId}</div>
-                            ` : ''}
-
-                            <button onclick="settlePendingExpense('${item.id}')" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition shadow-sm flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-circle-check"></i> Mark Settled / Paid
-                            </button>
+                        ${item.notes ? `<p class="text-[11px] text-slate-500">${item.notes}</p>` : ''}
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                ${isPaid ? `Paid by ${item.paidBy || 'Member'}` : `${item.paidBy || 'Member'} • Pending`}
+                            </span>
+                            <div class="flex items-center gap-2">
+                                ${item.qrImage || item.upiId ? `
+                                    <button onclick="openQrModal('${item.id}')" class="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] font-semibold">
+                                        <i class="fa-solid fa-qrcode mr-1"></i>QR
+                                    </button>
+                                ` : ''}
+                                ${isAdminUnlocked ? `
+                                    <button onclick="toggleExpenseStatus('${item.id}')" class="p-1.5 text-slate-600 hover:text-emerald-600">
+                                        <i class="fa-solid fa-arrows-rotate"></i>
+                                    </button>
+                                    <button onclick="deleteExpenseItem('${item.id}')" class="p-1.5 text-rose-500">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
                         </div>
                     </div>
                 `;
@@ -1446,6 +1567,80 @@
             document.getElementById('filterMonth').value = '';
             renderExpenseHistory();
         }
+
+        // --- 9. Admin Settlement Tab Content ---
+        function renderAdminSettlement() {
+            const pendingList = expensesList.filter(i => i.status === 'pending');
+            const badgeCount = document.getElementById('pendingBadgeCount');
+            const mobBadgeCount = document.getElementById('mobPendingBadgeCount');
+            const pendingItemsBadge = document.getElementById('pendingItemsBadge');
+            const pendingAdminList = document.getElementById('pendingAdminList');
+
+            if (pendingList.length > 0) {
+                badgeCount.innerText = pendingList.length;
+                badgeCount.classList.remove('hidden');
+                if (mobBadgeCount) {
+                    mobBadgeCount.innerText = pendingList.length;
+                    mobBadgeCount.classList.remove('hidden');
+                }
+            } else {
+                badgeCount.classList.add('hidden');
+                if (mobBadgeCount) mobBadgeCount.classList.add('hidden');
+            }
+
+            pendingItemsBadge.innerText = `${pendingList.length} Items Pending`;
+
+            if (pendingList.length === 0) {
+                pendingAdminList.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">All expenses are settled! No pending Admin payments.</div>`;
+                return;
+            }
+
+            pendingAdminList.innerHTML = pendingList.map(item => {
+                const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
+                return `
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded badge-color-${catObj.color} border">
+                                    ${catObj.icon} ${catObj.label}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500">${item.date}</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 text-sm mt-2">${item.title}</h4>
+                            <p class="text-xs font-semibold text-amber-800 mt-1"><i class="fa-solid fa-user-tag"></i> Added by: <strong>${item.paidBy || 'Member'}</strong></p>
+                            <p class="text-lg font-extrabold text-slate-900 mt-1">₹${item.amount.toLocaleString('en-IN')}</p>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-200 space-y-2">
+                            ${item.qrImage ? `
+                                <button onclick="openQrModal('${item.id}')" class="w-full py-2 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 border border-indigo-200">
+                                    <i class="fa-solid fa-qrcode"></i> Scan QR & Pay Shopkeeper
+                                </button>
+                            ` : item.upiId ? `
+                                <div class="text-[11px] bg-slate-200/70 px-2 py-1.5 rounded text-slate-700 font-mono text-center break-all">UPI: ${item.upiId}</div>
+                            ` : ''}
+
+                            <button onclick="settlePendingExpense('${item.id}')" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition shadow-sm flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-circle-check"></i> Mark Settled / Paid
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function settlePendingExpense(id) {
+            if (!isAdminUnlocked) {
+                openAdminPinModal();
+                return;
+            }
+            if (db) {
+                await db.collection('family_expenses').doc(id).update({ status: 'paid' });
+            } else {
+                const item = expensesList.find(i => i.id === id);
+                if (item) item.status = 'paid';
+                renderAllViews();
+            }
             showAlert('Settled', 'Expense marked as Paid successfully.', 'success');
         }
 
@@ -1497,26 +1692,73 @@
             document.getElementById('qrPayModal').classList.add('hidden');
         }
 
-        // --- 11. WhatsApp Summary Sharing ---
-        function shareWhatsAppSummary() {
-            const pending = expensesList.filter(i => i.status === 'pending');
-            text += `-----------------------------------\nPlease process pending payments.`;
+        // --- 11. WhatsApp Summary Sharing (With Modern Clipboard + Fallback) ---
+        async function shareWhatsAppSummary() {
+            const period = getSelectedPeriod();
+            const [yr, mo] = period.split('-');
+            const periodTitle = `${MONTH_NAMES[mo] || mo} ${yr}`;
 
-            // Copy to Clipboard standard execution
-            const dummy = document.createElement("textarea");
-            document.body.appendChild(dummy);
-            dummy.value = text;
-            dummy.select();
-            document.execCommand("copy");
-            document.body.removeChild(dummy);
+            const pending = expensesList.filter(i => i.status === 'pending' && (!i.date || i.date.startsWith(period)));
+            const targetList = pending.length > 0 ? pending : expensesList.filter(i => i.status === 'pending');
 
-            showAlert('Copied!', 'WhatsApp summary copied to clipboard! You can paste it directly into WhatsApp.', 'success');
+            if (targetList.length === 0) {
+                showAlert('All Settled', 'There are currently no pending expenses to share.', 'info');
+                return;
+            }
+
+            let totalPending = 0;
+            let text = `*📋 Pending Family Expenses (${periodTitle})*\n-----------------------------------\n`;
+            targetList.forEach((item, idx) => {
+                const catObj = familyCategories.find(c => c.id === item.category);
+                const catName = catObj ? catObj.label : item.category;
+                totalPending += item.amount;
+                text += `${idx + 1}. *${item.title}* (${catName}) - ₹${item.amount.toLocaleString('en-IN')}`;
+                if (item.paidBy) text += ` [${item.paidBy}]`;
+                if (item.qrImage) text += ` 📷QR`;
+                text += `\n`;
+            });
+            text += `-----------------------------------\n*Total Pending Admin Pay: ₹${totalPending.toLocaleString('en-IN')}*\nPlease process pending payments.`;
+
+            let copied = false;
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    copied = true;
+                } catch (err) {
+                    copied = false;
+                }
+            }
+
+            if (!copied) {
+                const dummy = document.createElement("textarea");
+                dummy.value = text;
+                dummy.style.position = "fixed";
+                dummy.style.left = "-9999px";
+                document.body.appendChild(dummy);
+                dummy.focus();
+                dummy.select();
+                try {
+                    copied = document.execCommand("copy");
+                } catch (e) {
+                    copied = false;
+                }
+                document.body.removeChild(dummy);
+            }
+
+            const btn = document.getElementById('whatsappCopyBtn');
+            if (btn) {
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied to Clipboard!';
+                setTimeout(() => { btn.innerHTML = originalHTML; }, 2500);
+            }
+
+            showAlert('Copied!', 'WhatsApp summary copied to clipboard! Paste it directly into WhatsApp.', 'success');
         }
 
         // --- 12. Stats & Analytics Charts ---
         function updateTopStats() {
-            const currentMonth = new Date().toISOString().slice(0, 7);
-            const monthExpenses = expensesList.filter(i => i.date && i.date.startsWith(currentMonth));
+            const selectedPeriod = getSelectedPeriod();
+            const monthExpenses = expensesList.filter(i => i.date && i.date.startsWith(selectedPeriod));
 
             const total = monthExpenses.reduce((sum, i) => sum + i.amount, 0);
             const pending = monthExpenses.filter(i => i.status === 'pending').reduce((sum, i) => sum + i.amount, 0);
@@ -1532,23 +1774,82 @@
 
             document.getElementById('topPendingTotal').innerText = `₹${pending.toLocaleString('en-IN')}`;
             document.getElementById('topPaidTotal').innerText = `₹${paid.toLocaleString('en-IN')}`;
-            if (document.getElementById('topCardDueTotal')) {
-                document.getElementById('topCardDueTotal').innerText = `₹${unpaidCardTotal.toLocaleString('en-IN')}`;
-            }
-            if (document.getElementById('topLoanEmiTotal')) {
-                document.getElementById('topLoanEmiTotal').innerText = `₹${pendingLoanEmiTotal.toLocaleString('en-IN')}`;
-            }
+            document.getElementById('topCardDueTotal').innerText = `₹${unpaidCardTotal.toLocaleString('en-IN')}`;
+            document.getElementById('topLoanEmiTotal').innerText = `₹${pendingLoanEmiTotal.toLocaleString('en-IN')}`;
 
             document.getElementById('statMonthTotal').innerText = `₹${total.toLocaleString('en-IN')}`;
             document.getElementById('statMonthPending').innerText = `₹${pending.toLocaleString('en-IN')}`;
             document.getElementById('statMonthPaid').innerText = `₹${paid.toLocaleString('en-IN')}`;
         }
-        // --- 13. Credit Cards Management (With Generated Bill Amount & Billing Month/Year) ---
+
+        function renderAnalyticsCharts() {
+            const catCanvas = document.getElementById('categoryChart');
+            const trendCanvas = document.getElementById('monthlyTrendChart');
+            if (!catCanvas || !trendCanvas) return;
+
+            const selectedPeriod = getSelectedPeriod();
+            const monthExpenses = expensesList.filter(i => i.date && i.date.startsWith(selectedPeriod));
+
+            const catTotals = {};
+            monthExpenses.forEach(item => {
+                const catObj = familyCategories.find(c => c.id === item.category);
+                const label = catObj ? `${catObj.icon} ${catObj.label}` : item.category;
+                catTotals[label] = (catTotals[label] || 0) + item.amount;
+            });
+
+            const labels = Object.keys(catTotals);
+            const values = Object.values(catTotals);
+
+            if (categoryChartInstance) categoryChartInstance.destroy();
+            categoryChartInstance = new Chart(catCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: labels.length ? labels : ['No Expenses'],
+                    datasets: [{
+                        data: values.length ? values : [1],
+                        backgroundColor: labels.length
+                            ? ['#10b981', '#0ea5e9', '#84cc16', '#f97316', '#6366f1', '#f59e0b', '#8b5cf6', '#f43f5e', '#14b8a6', '#64748b']
+                            : ['#e2e8f0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+                }
+            });
+
+            const paidSum = monthExpenses.filter(i => i.status === 'paid').reduce((s, i) => s + i.amount, 0);
+            const pendingSum = monthExpenses.filter(i => i.status === 'pending').reduce((s, i) => s + i.amount, 0);
+
+            if (monthlyTrendChartInstance) monthlyTrendChartInstance.destroy();
+            monthlyTrendChartInstance = new Chart(trendCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['Paid / Settled', 'Pending Admin Pay'],
+                    datasets: [{
+                        label: 'Amount (₹)',
+                        data: [paidSum, pendingSum],
+                        backgroundColor: ['#10b981', '#f59e0b'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // --- 13. Credit Cards Management ---
         function openCardModal(cardId = null) {
             const modal = document.getElementById('creditCardModal');
-            const now = new Date();
-            const defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
-            const defaultYear = String(now.getFullYear());
+            const defaultMonth = document.getElementById('headerMonthSelect').value;
+            const defaultYear = document.getElementById('headerYearSelect').value;
 
             if (cardId) {
                 const card = creditCardsList.find(c => c.id === cardId);
@@ -1692,7 +1993,7 @@
             });
 
             if (filteredCards.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-8 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed">No credit card statements found. Click "+ Add Credit Card / Bill" above.</div>`;
+                grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed">No credit card statements found. Click "+ Add Card / Bill" above.</div>`;
                 return;
             }
 
@@ -1705,29 +2006,29 @@
                 const yearVal = card.billYear || new Date().getFullYear();
 
                 return `
-                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between space-y-4">
+                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col justify-between space-y-4">
                     <div class="flex justify-between items-start gap-2">
-                        <div>
+                        <div class="min-w-0">
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
                                 <i class="fa-regular fa-calendar mr-1"></i> ${monthName} ${yearVal} Bill
                             </span>
-                            <h3 class="font-bold text-base mt-1.5">${card.name}</h3>
+                            <h3 class="font-bold text-base mt-1.5 truncate">${card.name}</h3>
                             <p class="text-xs font-mono text-slate-400">•••• •••• •••• ${card.digits}</p>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${isPaid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'}">
+                        <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${isPaid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'}">
                             ${isPaid ? 'Paid' : 'Due'}
                         </span>
                     </div>
 
                     <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-                        <div class="flex justify-between items-baseline">
-                            <span class="text-[11px] text-slate-300">Generated Bill Amount</span>
-                            <span class="text-xl font-extrabold ${isPaid ? 'text-emerald-300' : 'text-amber-300'}">₹${billAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        <div class="flex justify-between items-baseline gap-2">
+                            <span class="text-[11px] text-slate-300">Generated Bill</span>
+                            <span class="text-lg sm:text-xl font-extrabold ${isPaid ? 'text-emerald-300' : 'text-amber-300'}">₹${billAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
                         </div>
                         ${limitAmt > 0 ? `
                             <div class="mt-2">
                                 <div class="flex justify-between text-[10px] text-slate-400 mb-1">
-                                    <span>Limit Utilization (${utilPct}%)</span>
+                                    <span>Utilization (${utilPct}%)</span>
                                     <span>Limit: ₹${limitAmt.toLocaleString('en-IN')}</span>
                                 </div>
                                 <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
@@ -1739,7 +2040,7 @@
 
                     <div class="space-y-2 pt-1 border-t border-slate-700/80">
                         <div class="flex justify-between items-center text-xs text-slate-300">
-                            <span>Due Date: <strong>${card.statementDay} ${monthName}</strong></span>
+                            <span>Due: <strong>${card.statementDay} ${monthName}</strong></span>
                             <div class="flex items-center gap-2">
                                 <button onclick="openCardModal('${card.id}')" class="text-indigo-300 hover:text-white text-xs font-semibold underline">
                                     Edit / Log Bill
@@ -1775,12 +2076,11 @@
             }
         }
 
-        // --- 13B. Loans & EMI Management (Axis Bank Loan & Others) ---
+        // --- 14. Loans & EMI Management ---
         function openLoanModal(loanId = null) {
             const modal = document.getElementById('loanModal');
-            const now = new Date();
-            const defaultMonth = String(now.getMonth() + 1).padStart(2, '0');
-            const defaultYear = String(now.getFullYear());
+            const defaultMonth = document.getElementById('headerMonthSelect').value;
+            const defaultYear = document.getElementById('headerYearSelect').value;
 
             if (loanId) {
                 const loan = loansList.find(l => l.id === loanId);
@@ -1948,7 +2248,7 @@
             document.getElementById('loanSummaryRemainingPrincipal').innerText = `₹${Math.round(remainingPrincipal).toLocaleString('en-IN')}`;
 
             if (loansList.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed space-y-2">
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed space-y-2">
                     <p>No active loans added yet.</p>
                     <button onclick="quickAddAxisLoan()" class="px-4 py-2 bg-rose-600 text-white text-xs font-semibold rounded-lg shadow-sm">+ Add Axis Bank Loan</button>
                 </div>`;
@@ -1966,18 +2266,18 @@
                 const yearVal = loan.activeYear || new Date().getFullYear();
 
                 return `
-                <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200 flex flex-col justify-between space-y-4">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <div class="flex items-center gap-2">
+                <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col justify-between space-y-4">
+                    <div class="flex justify-between items-start gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
                                 <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-rose-100 text-rose-800 border border-rose-200">${loan.loanType}</span>
                                 <span class="text-xs font-semibold text-slate-500">${monthName} ${yearVal}</span>
                             </div>
-                            <h3 class="font-bold text-base text-slate-900 mt-1.5">${loan.name}</h3>
-                            <p class="text-xs text-slate-500">Principal: ₹${principalAmt.toLocaleString('en-IN')} • Due on <strong>Day ${loan.dueDay}</strong></p>
+                            <h3 class="font-bold text-base text-slate-900 mt-1.5 truncate">${loan.name}</h3>
+                            <p class="text-xs text-slate-500">Principal: ₹${principalAmt.toLocaleString('en-IN')} • Due Day ${loan.dueDay}</p>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
-                            ${isPaid ? 'EMI Paid' : 'EMI Due'}
+                        <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
+                            ${isPaid ? 'Paid' : 'Due'}
                         </span>
                     </div>
 
@@ -1988,8 +2288,8 @@
                         </div>
                         <div>
                             <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
-                                <span>Tenure Progress: ${paidT} / ${totalT} EMIs</span>
-                                <span>${pct}% Completed</span>
+                                <span>Tenure: ${paidT} / ${totalT} EMIs</span>
+                                <span>${pct}% Done</span>
                             </div>
                             <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                                 <div class="h-full bg-emerald-600 transition-all" style="width: ${pct}%"></div>
@@ -1997,10 +2297,10 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-between gap-2 pt-1">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <div class="flex items-center gap-2">
                             <button onclick="openLoanModal('${loan.id}')" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg">
-                                Edit / Next Month
+                                Edit
                             </button>
                             ${isAdminUnlocked ? `
                                 <button onclick="deleteLoanItem('${loan.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 text-xs" title="Delete Loan">
@@ -2009,7 +2309,7 @@
                             ` : ''}
                         </div>
                         ${!isPaid ? `
-                            <button onclick="payMonthlyLoanEmi('${loan.id}')" class="py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5">
+                            <button onclick="payMonthlyLoanEmi('${loan.id}')" class="py-2 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm flex items-center gap-1.5">
                                 <i class="fa-solid fa-circle-check"></i> Pay EMI (₹${emiAmt.toLocaleString('en-IN')})
                             </button>
                         ` : `
@@ -2020,92 +2320,45 @@
             `}).join('');
         }
 
-        // --- 13. Credit Cards Management ---
-        function toggleCardForm() {
-            const formBox = document.getElementById('addCardFormBox');
-            formBox.classList.toggle('hidden');
-        }
-
-        async function handleSaveCard(e) {
-            e.preventDefault();
-            const name = document.getElementById('cardName').value.trim();
-            const digits = document.getElementById('cardDigits').value.trim();
-            const statementDay = parseInt(document.getElementById('cardStatementDay').value);
-
-            if (!name || !digits || isNaN(statementDay)) return;
-
-            const newCard = { name, digits, statementDay };
-            if (db) {
-                await db.collection('family_credit_cards').add(newCard);
-            } else {
-                creditCardsList.push({ id: 'card_' + Date.now(), ...newCard });
-                renderCreditCards();
-            }
-
-            document.getElementById('cardName').value = "";
-            document.getElementById('cardDigits').value = "";
-            document.getElementById('cardStatementDay').value = "";
-            toggleCardForm();
-            showAlert('Success', 'Credit card added successfully!', 'success');
-        }
-
-        function renderCreditCards() {
-            const grid = document.getElementById('creditCardsGrid');
-            if (creditCardsList.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-8 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed">No credit cards added yet. Click "+ Add Credit Card" above.</div>`;
-                return;
-            }
-
-            grid.innerHTML = creditCardsList.map(card => `
-                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between space-y-4">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <p class="text-xs text-slate-400 font-medium">Credit Card Tracker</p>
-                            <h3 class="font-bold text-base mt-0.5">${card.name}</h3>
-                        </div>
-                        <i class="fa-solid fa-credit-card text-indigo-400 text-xl"></i>
-                    </div>
-                    <div class="text-lg tracking-widest font-mono text-slate-300">
-                        •••• •••• •••• <strong>${card.digits}</strong>
-                    </div>
-                    <div class="flex justify-between items-center text-xs border-t border-slate-700/80 pt-3">
-                        <span class="text-slate-400">Statement Date: <strong>Day ${card.statementDay}</strong></span>
-                        ${isAdminUnlocked ? `
-                            <button onclick="deleteCreditCard('${card.id}')" class="text-rose-400 hover:text-rose-300 text-xs">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        ` : ''}
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        async function deleteCreditCard(id) {
-            if (!isAdminUnlocked) return;
-            if (db) {
-                await db.collection('family_credit_cards').doc(id).delete();
-            } else {
-                creditCardsList = creditCardsList.filter(c => c.id !== id);
-                renderCreditCards();
-            }
-        }
-
-        // --- 14. Export & Reports Modal ---
+        // --- 15. Export & Reports Modal ---
         function openExportModal() {
+            document.getElementById('exportMonthDropdown').value = document.getElementById('headerMonthSelect').value;
+            document.getElementById('exportYearDropdown').value = document.getElementById('headerYearSelect').value;
+            toggleExportScopeFields();
             document.getElementById('exportModal').classList.remove('hidden');
         }
+
         function closeExportModal() {
             document.getElementById('exportModal').classList.add('hidden');
         }
 
+        function toggleExportScopeFields() {
+            const scope = document.getElementById('exportScopeSelect').value;
+            const monthWrapper = document.getElementById('exportMonthFieldWrapper');
+            if (scope === 'yearly') {
+                monthWrapper.classList.add('opacity-40', 'pointer-events-none');
+            } else {
+                monthWrapper.classList.remove('opacity-40', 'pointer-events-none');
+            }
+        }
+
+        function getExportFilteredItems() {
+            const scope = document.getElementById('exportScopeSelect').value;
+            const month = document.getElementById('exportMonthDropdown').value;
+            const year = document.getElementById('exportYearDropdown').value;
+            const prefix = scope === 'yearly' ? year : `${year}-${month}`;
+            const label = scope === 'yearly' ? `Full Year ${year}` : `${MONTH_NAMES[month]} ${year}`;
+            const items = expensesList.filter(i => i.date && i.date.startsWith(prefix));
+            return { items, prefix, label };
+        }
+
         function downloadCSVReport() {
-            const month = document.getElementById('exportMonthSelect').value;
-            const filtered = expensesList.filter(i => !month || (i.date && i.date.startsWith(month)));
+            const { items, prefix } = getExportFilteredItems();
 
             let csvContent = "data:text/csv;charset=utf-8,";
             csvContent += "Date,Category,Title,Amount (INR),Status,Paid By / Member,Notes\n";
 
-            filtered.forEach(i => {
+            items.forEach(i => {
                 const catObj = familyCategories.find(c => c.id === i.category);
                 const catLabel = catObj ? catObj.label : i.category;
                 const row = `"${i.date}","${catLabel}","${i.title.replace(/"/g, '""')}","${i.amount}","${i.status}","${i.paidBy || ''}","${(i.notes||'').replace(/"/g, '""')}"`;
@@ -2115,7 +2368,7 @@
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `family_expense_report_${month || 'all'}.csv`);
+            link.setAttribute("download", `family_expense_report_${prefix}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -2123,16 +2376,15 @@
         }
 
         function triggerPrintStatement() {
-            const month = document.getElementById('exportMonthSelect').value;
-            const filtered = expensesList.filter(i => !month || (i.date && i.date.startsWith(month)));
+            const { items, label } = getExportFilteredItems();
 
-            document.getElementById('printHeaderPeriod').innerText = month ? `Statement for Month: ${month}` : `Full Statement Report`;
+            document.getElementById('printHeaderPeriod').innerText = `Statement Period: ${label}`;
             document.getElementById('printHeaderGenerated').innerText = new Date().toLocaleString();
 
             const tbody = document.getElementById('printableTableBody');
             let total = 0;
 
-            tbody.innerHTML = filtered.map(i => {
+            tbody.innerHTML = items.map(i => {
                 total += i.amount;
                 const catObj = familyCategories.find(c => c.id === i.category);
                 return `
@@ -2142,24 +2394,22 @@
                         <td class="border border-gray-300 p-2">${i.title}</td>
                         <td class="border border-gray-300 p-2">${i.paidBy || 'Member'}</td>
                         <td class="border border-gray-300 p-2 capitalize">${i.status}</td>
-                        <td class="border border-gray-300 p-2 text-right">₹${i.amount}</td>
+                        <td class="border border-gray-300 p-2 text-right">₹${i.amount.toLocaleString('en-IN')}</td>
                     </tr>
                 `;
             }).join('');
 
             document.getElementById('printHeaderTotal').innerText = `₹${total.toLocaleString('en-IN')}`;
-
             closeExportModal();
             window.print();
         }
 
-        // --- 15. Admin Lock / Auth Security ---
+        // --- 16. Admin Lock / Auth Security ---
         function toggleAdminAuthModal() {
             if (isAdminUnlocked) {
-                // Lock Admin
                 isAdminUnlocked = false;
                 updateAdminStateUI();
-                showAlert('Admin Locked', 'Logged out of Mumbai Admin Mode.', 'info');
+                showAlert('Admin Locked', 'Switched back to Family Mode.', 'info');
             } else {
                 openAdminPinModal();
             }
@@ -2169,6 +2419,7 @@
             document.getElementById('adminPinInput').value = "";
             document.getElementById('adminPinModal').classList.remove('hidden');
         }
+
         function closeAdminPinModal() {
             document.getElementById('adminPinModal').classList.add('hidden');
         }
@@ -2179,7 +2430,7 @@
                 isAdminUnlocked = true;
                 closeAdminPinModal();
                 updateAdminStateUI();
-                showAlert('Admin Unlocked', 'Mumbai Admin Mode is active.', 'success');
+                showAlert('Admin Unlocked', 'Admin Mode is now active.', 'success');
             } else {
                 showAlert('Security Check', 'Incorrect 4-digit PIN.', 'error');
             }
@@ -2193,7 +2444,7 @@
             const unlockedView = document.getElementById('adminUnlockedView');
 
             if (isAdminUnlocked) {
-                badge.className = "hidden sm:flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300";
+                badge.className = "hidden md:flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300";
                 badge.innerHTML = '<i class="fa-solid fa-user-shield mr-1.5 text-amber-600"></i> Admin Mode';
                 btnText.innerText = "Lock Admin";
                 lockIcon.className = "fa-solid fa-unlock mr-1.5 text-emerald-400";
@@ -2201,7 +2452,7 @@
                 lockedNotice.classList.add('hidden');
                 unlockedView.classList.remove('hidden');
             } else {
-                badge.className = "hidden sm:flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200";
+                badge.className = "hidden md:flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200";
                 badge.innerHTML = '<i class="fa-solid fa-house-user mr-1.5"></i> Family Mode';
                 btnText.innerText = "Unlock Admin";
                 lockIcon.className = "fa-solid fa-lock mr-1.5 text-amber-400";
@@ -2215,20 +2466,33 @@
             renderLoans();
         }
 
-        // --- 16. Navigation Tab Switcher ---
+        // --- 17. Navigation Tab Switcher (Desktop & Mobile Bottom Bar) ---
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.className = "tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative";
-            });
-
             document.getElementById(`sec-${tabId}`).classList.remove('hidden');
-            const activeBtn = document.getElementById(`tab-${tabId}`);
-            activeBtn.className = "tab-btn flex-1 min-w-[120px] py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm relative";
+
+            // Desktop tab styling
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative";
+            });
+            const activeDesktopBtn = document.getElementById(`tab-${tabId}`);
+            if (activeDesktopBtn) {
+                activeDesktopBtn.className = "tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm relative";
+            }
+
+            // Mobile bottom bar styling
+            document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+                btn.className = "mob-tab-btn relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900";
+            });
+            const activeMobBtn = document.getElementById(`mob-tab-${tabId}`);
+            if (activeMobBtn) {
+                activeMobBtn.className = "mob-tab-btn relative flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50/70";
+            }
 
             if (tabId === 'analytics') {
                 renderAnalyticsCharts();
             }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     </script>
 </body>
