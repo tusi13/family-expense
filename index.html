@@ -14,10 +14,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Firebase SDK (Compat version for single file ease) -->
+    <!-- Firebase SDK (Compat v10.7.1 for single-file reliability) -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-    
+
     <script>
         tailwind.config = {
             theme: {
@@ -32,7 +32,6 @@
     </script>
     <style>
         html, body { max-width: 100%; overflow-x: hidden; }
-        /* Custom Scrollbar & Utility Animations */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
@@ -49,7 +48,7 @@
         .badge-color-violet { background-color: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
         .badge-color-indigo { background-color: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
         .badge-color-slate { background-color: #f1f5f9; color: #334155; border-color: #e2e8f0; }
-        
+
         @media print {
             .no-print { display: none !important; }
             .print-only { display: block !important; }
@@ -59,11 +58,10 @@
 </head>
 <body class="min-h-full text-slate-800 flex flex-col antialiased selection:bg-brand-500 selection:text-white pb-20 md:pb-6">
 
-    <!-- ================= MOBILE-FIRST STICKY HEADER ================= -->
+    <!-- ================= STICKY HEADER ================= -->
     <header class="sticky top-0 z-30 glass-header border-b border-slate-200 shadow-sm no-print w-full">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 space-y-2.5">
-            
-            <!-- Row 1: App Logo + Title + Sync Status (Left) & Compact Admin Button (Right) -->
+            <!-- Row 1: App Title, Sync Status & Admin Lock Toggle -->
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-sm">
@@ -74,12 +72,11 @@
                             <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Family Expense Tracker</h1>
                             <span id="syncStatus" class="inline-block w-2 h-2 shrink-0 rounded-full bg-amber-400" title="Connecting to Cloud"></span>
                         </div>
-                        <p id="syncStatusText" class="text-[11px] text-slate-500 truncate">Syncing live data...</p>
+                        <p id="syncStatusText" class="text-[11px] text-slate-500 truncate">Connecting to cloud sync...</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <!-- Desktop Mode Indicator -->
                     <div id="modeBadge" class="hidden md:flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
                         <i class="fa-solid fa-house-user mr-1.5"></i> Family Mode
                     </div>
@@ -91,10 +88,10 @@
                 </div>
             </div>
 
-            <!-- Row 2: Compact Month & Year Selectors + Reports Button -->
-            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
-                <div class="flex items-center gap-1.5 flex-1 min-w-0">
-                    <select id="headerMonthSelect" onchange="handleHeaderPeriodChange()" aria-label="Select Month" class="flex-1 sm:flex-initial min-w-0 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none">
+            <!-- Row 2: Active Month & Year Selectors + Reset + WhatsApp + Export -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                <div class="flex items-center gap-1.5 min-w-0">
+                    <select id="headerMonthSelect" onchange="handleHeaderPeriodChange()" aria-label="Select Month" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none">
                         <option value="01">January</option>
                         <option value="02">February</option>
                         <option value="03">March</option>
@@ -115,23 +112,32 @@
                         <option value="2027">2027</option>
                         <option value="2028">2028</option>
                     </select>
+                    <button type="button" onclick="resetToCurrentMonth()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-2 py-1.5 rounded-lg hover:bg-indigo-50 transition whitespace-nowrap">
+                        <i class="fa-solid fa-rotate-left mr-1"></i><span class="hidden sm:inline">Current Month</span>
+                    </button>
                 </div>
 
-                <button onclick="openExportModal()" class="shrink-0 text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold px-3 py-1.5 rounded-lg border border-emerald-200 transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-file-export text-emerald-600"></i>
-                    <span>Reports</span>
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="shareWhatsAppSummary()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-2xs">
+                        <i class="fa-brands fa-whatsapp text-sm"></i>
+                        <span class="hidden sm:inline">WhatsApp Summary</span>
+                    </button>
+                    <button type="button" onclick="openExportModal()" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-300 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-download text-slate-600"></i>
+                        <span>Export Report</span>
+                    </button>
+                </div>
             </div>
         </div>
     </header>
 
-    <!-- ================= SUMMARY KPI STRIP (2x2 MOBILE, 4-COL DESKTOP) ================= -->
+    <!-- ================= SUMMARY KPI STRIP ================= -->
     <div class="bg-slate-900 text-slate-100 border-b border-slate-800 no-print w-full">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5">
             <div id="kpiSummaryGrid" class="grid grid-cols-2 gap-2 sm:gap-3">
                 <div class="bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
                     <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
-                        <i class="fa-solid fa-clock text-amber-400"></i> Pending Admin
+                        <i class="fa-solid fa-clock text-amber-400"></i> Pending Vikash Pay
                     </div>
                     <div id="topPendingTotal" class="text-sm sm:text-base font-extrabold text-amber-300 mt-0.5 truncate">₹0</div>
                 </div>
@@ -143,13 +149,13 @@
                 </div>
                 <div id="kpiCardDueBox" class="hidden bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
                     <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
-                        <i class="fa-solid fa-credit-card text-indigo-400"></i> Card Due
+                        <i class="fa-solid fa-credit-card text-indigo-400"></i> Credit Card Due
                     </div>
                     <div id="topCardDueTotal" class="text-sm sm:text-base font-extrabold text-indigo-300 mt-0.5 truncate">₹0</div>
                 </div>
                 <div id="kpiLoanEmiBox" class="hidden bg-slate-800/80 rounded-xl px-3 py-2 border border-slate-700/70">
                     <div class="text-[10px] sm:text-xs text-slate-400 flex items-center gap-1 truncate">
-                        <i class="fa-solid fa-landmark text-rose-400"></i> Monthly EMIs
+                        <i class="fa-solid fa-landmark text-rose-400"></i> Monthly Loan EMIs
                     </div>
                     <div id="topLoanEmiTotal" class="text-sm sm:text-base font-extrabold text-rose-300 mt-0.5 truncate">₹0</div>
                 </div>
@@ -160,7 +166,7 @@
     <!-- ================= MAIN CONTENT CONTAINER ================= -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 no-print">
 
-        <!-- Desktop & Tablet Navigation Tabs (>= 768px) -->
+        <!-- Desktop & Tablet Navigation Tabs -->
         <nav class="hidden md:flex border border-slate-200 bg-white rounded-xl shadow-sm p-1.5 gap-1">
             <button onclick="switchTab('addExpense')" id="tab-addExpense" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm">
                 <i class="fa-solid fa-plus-circle"></i> Add Expense
@@ -179,7 +185,7 @@
                 <i class="fa-solid fa-landmark"></i> Loans & EMI
             </button>
             <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100">
-                <i class="fa-solid fa-chart-pie"></i> Analytics
+                <i class="fa-solid fa-chart-pie"></i> Analytics & Reports
             </button>
         </nav>
 
@@ -191,7 +197,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Add New Family Expense</h2>
-                            <p class="text-xs text-slate-500">Record an expense paid locally or request Admin settlement.</p>
+                            <p class="text-xs text-slate-500">Record an expense paid directly or request Vikash to pay.</p>
                         </div>
                         <span class="self-start sm:self-auto shrink-0 px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
                             Family Entry Form
@@ -202,16 +208,14 @@
                         <!-- Quick Category Grid -->
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-2">Quick Select Category *</label>
-                            <div id="quickCategoryGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                                <!-- Populated immediately on DOMContentLoaded -->
-                            </div>
+                            <div id="quickCategoryGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
                         </div>
 
-                        <!-- Expense Title & Amount -->
+                        <!-- Expense Description & Amount -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 mb-1">Expense Title / Item *</label>
-                                <input type="text" id="expTitle" required placeholder="e.g. Monthly Grocery, Milk" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Expense Description / Item *</label>
+                                <input type="text" id="expTitle" required placeholder="e.g. Monthly Grocery, Milk, School Fee" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">Amount (₹) *</label>
@@ -222,16 +226,14 @@
                             </div>
                         </div>
 
-                        <!-- Category & Date -->
+                        <!-- Category & Expense Date -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-xs font-medium text-slate-700 mb-1">Category *</label>
-                                <select id="expCategory" onchange="updateDropdownsAndAdminSettingsUI()" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition">
-                                    <!-- Dynamic Options -->
-                                </select>
+                                <select id="expCategory" onchange="updateDropdownsAndAdminSettingsUI()" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition"></select>
                             </div>
                             <div>
-                                <label class="block text-xs font-medium text-slate-700 mb-1">Date *</label>
+                                <label class="block text-xs font-medium text-slate-700 mb-1">Expense / Bill Date *</label>
                                 <input type="date" id="expDate" required class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none transition">
                             </div>
                         </div>
@@ -241,15 +243,15 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-2">Payment Status *</label>
                                 <div class="grid grid-cols-2 gap-2.5">
+                                    <label id="lblStatusPending" class="flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50 cursor-pointer transition text-xs font-bold text-amber-900 text-center">
+                                        <input type="radio" name="paymentStatus" value="pending" checked onchange="handlePaymentStatusChange('pending')" class="sr-only">
+                                        <i class="fa-solid fa-clock text-amber-500 mr-1.5 text-sm shrink-0"></i>
+                                        <span>Need Vikash to pay</span>
+                                    </label>
                                     <label id="lblStatusPaid" class="flex items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-emerald-400 transition text-xs font-medium text-slate-700 text-center">
                                         <input type="radio" name="paymentStatus" value="paid" onchange="handlePaymentStatusChange('paid')" class="sr-only">
                                         <i class="fa-solid fa-circle-check text-emerald-500 mr-1.5 text-sm shrink-0"></i>
-                                        <span>Paid Locally</span>
-                                    </label>
-                                    <label id="lblStatusPending" class="flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50 cursor-pointer transition text-xs font-semibold text-amber-900 text-center">
-                                        <input type="radio" name="paymentStatus" value="pending" checked onchange="handlePaymentStatusChange('pending')" class="sr-only">
-                                        <i class="fa-solid fa-clock text-amber-500 mr-1.5 text-sm shrink-0"></i>
-                                        <span>Need Admin Pay</span>
+                                        <span>Already Paid</span>
                                     </label>
                                 </div>
                             </div>
@@ -257,11 +259,59 @@
                             <!-- Dynamic Family Member Selector -->
                             <div id="memberSelectorWrapper" class="p-3 rounded-xl bg-amber-100/60 border border-amber-200 transition-all">
                                 <label id="memberSelectLabel" class="block text-xs font-bold text-amber-900 mb-1.5">
-                                    <i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Entered By (Family Member) *
+                                    <i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Added By (Family Member) *
                                 </label>
-                                <select id="expPaidBy" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-amber-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none font-medium text-slate-800 transition">
-                                    <!-- Populated immediately & synced -->
-                                </select>
+                                <select id="expPaidBy" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-amber-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none font-medium text-slate-800 transition"></select>
+                            </div>
+
+                            <!-- Expanded Payment Proof Details (Shown when "Already Paid" is selected) -->
+                            <div id="directPaidProofBox" class="hidden p-3.5 rounded-xl bg-white border border-emerald-300 space-y-3">
+                                <div class="flex items-center justify-between border-b border-emerald-100 pb-2">
+                                    <span class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-receipt text-emerald-600"></i> Payment Proof Details
+                                    </span>
+                                    <span class="text-[10px] text-slate-400">Upload or Ctrl+V Paste Screenshot</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Paid Date *</label>
+                                        <input type="date" id="expPaidDate" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-slate-700 mb-1">Payment Mode *</label>
+                                        <select id="expPaymentMode" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-slate-800">
+                                            <option value="UPI (GPay / PhonePe / Paytm)">UPI (GPay / PhonePe / Paytm)</option>
+                                            <option value="Net Banking / IMPS / NEFT">Net Banking / IMPS / NEFT</option>
+                                            <option value="Credit / Debit Card">Credit / Debit Card</option>
+                                            <option value="Cash">Cash</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-700 mb-1">UTR / Reference Number</label>
+                                    <input type="text" id="expUtrNumber" placeholder="e.g. 432819048219" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                                </div>
+
+                                <div class="p-2.5 rounded-lg border border-dashed border-emerald-300 bg-emerald-50/40 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label class="text-xs font-medium text-slate-700">Payment Screenshot</label>
+                                        <button type="button" onclick="pasteFromClipboard('direct')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition flex items-center gap-1 shadow-2xs">
+                                            <i class="fa-solid fa-paste"></i> Paste Screenshot (Ctrl+V)
+                                        </button>
+                                    </div>
+                                    <input type="file" id="expPaymentProofFile" accept="image/*" onchange="handleDirectProofUpload(event)" class="w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200">
+
+                                    <div id="directProofPreviewBox" class="hidden flex items-center gap-3 pt-1">
+                                        <img id="directProofPreviewImg" src="" alt="Payment Screenshot Preview" class="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-lg border border-emerald-300 shadow-sm">
+                                        <div>
+                                            <p class="text-xs font-semibold text-emerald-700"><i class="fa-solid fa-circle-check"></i> Payment Receipt Attached</p>
+                                            <button type="button" onclick="removeDirectProofImage()" class="text-xs text-rose-600 hover:underline mt-1">Remove Screenshot</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -269,7 +319,7 @@
                         <div class="border border-dashed border-slate-300 rounded-xl p-3.5 sm:p-4 bg-slate-50/50 space-y-3">
                             <div class="flex flex-wrap justify-between items-center gap-1">
                                 <label class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-qrcode text-indigo-600"></i> Shopkeeper UPI QR / UPI ID (Optional)
+                                    <i class="fa-solid fa-qrcode text-indigo-600"></i> Shopkeeper UPI QR / UPI ID (For Vikash to Scan & Pay)
                                 </label>
                                 <span class="text-[10px] text-slate-400">Auto-Compressed</span>
                             </div>
@@ -283,11 +333,10 @@
                                 </div>
                             </div>
 
-                            <!-- Image Preview -->
                             <div id="qrPreviewBox" class="hidden flex items-center gap-3 pt-1">
                                 <img id="qrPreviewImg" src="" alt="QR Code Preview" class="w-16 h-16 sm:w-20 sm:h-20 object-cover rounded-lg border border-slate-300 shadow-sm">
                                 <div>
-                                    <p class="text-xs font-semibold text-emerald-700"><i class="fa-solid fa-circle-check"></i> QR Code Attached</p>
+                                    <p class="text-xs font-semibold text-emerald-700"><i class="fa-solid fa-circle-check"></i> Shopkeeper QR Attached</p>
                                     <button type="button" onclick="removeQrImage()" class="text-xs text-rose-600 hover:underline mt-1">Remove QR Code</button>
                                 </div>
                             </div>
@@ -295,7 +344,7 @@
 
                         <!-- Notes Field -->
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Notes / Description (Optional)</label>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Notes / Extra Details (Optional)</label>
                             <textarea id="expNotes" rows="2" placeholder="Add shop name or item details..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none transition"></textarea>
                         </div>
 
@@ -321,7 +370,7 @@
                                 <span id="statMonthTotal" class="font-bold text-sm text-white">₹0</span>
                             </div>
                             <div class="flex justify-between items-center text-xs">
-                                <span class="text-slate-300">Pending Admin Pay:</span>
+                                <span class="text-slate-300">Need Vikash to pay:</span>
                                 <span id="statMonthPending" class="font-bold text-sm text-amber-400">₹0</span>
                             </div>
                             <div class="flex justify-between items-center text-xs">
@@ -336,7 +385,7 @@
                         <div class="flex items-center gap-2 text-emerald-900 font-bold text-xs">
                             <i class="fa-brands fa-whatsapp text-emerald-600 text-base"></i> Share Expense Summary
                         </div>
-                        <p class="text-xs text-emerald-800 leading-relaxed">Generate and copy a WhatsApp formatted breakdown of pending expenses for Admin settlement.</p>
+                        <p class="text-xs text-emerald-800 leading-relaxed">Generate and copy a WhatsApp formatted breakdown of expenses marked "Need Vikash to pay".</p>
                         <button id="whatsappCopyBtn" type="button" onclick="shareWhatsAppSummary()" class="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm">
                             <i class="fa-solid fa-copy"></i> Copy WhatsApp Summary Text
                         </button>
@@ -351,9 +400,9 @@
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 pb-4 border-b border-slate-100">
                     <div>
                         <h2 class="text-base font-bold text-slate-900">Expense History</h2>
-                        <p class="text-xs text-slate-500">Filter and view all recorded family transactions.</p>
+                        <p class="text-xs text-slate-500">Click any item to view full details, QR code, UTR number, or payment receipt.</p>
                     </div>
-                    
+
                     <!-- Filters Row -->
                     <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full md:w-auto">
                         <select id="filterMember" onchange="renderExpenseHistory()" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
@@ -362,7 +411,7 @@
 
                         <select id="filterStatus" onchange="renderExpenseHistory()" class="px-2.5 py-2 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-700">
                             <option value="ALL">All Statuses</option>
-                            <option value="pending">Pending Admin</option>
+                            <option value="pending">Need Vikash to pay</option>
                             <option value="paid">Paid / Settled</option>
                         </select>
 
@@ -374,34 +423,30 @@
                     </div>
                 </div>
 
-                <!-- Mobile Card View (< 640px) -->
-                <div id="historyMobileCards" class="sm:hidden space-y-3">
-                    <!-- Populated via JavaScript -->
-                </div>
+                <!-- Mobile Card View -->
+                <div id="historyMobileCards" class="sm:hidden space-y-3"></div>
 
-                <!-- Desktop & Tablet Table View (>= 640px) -->
+                <!-- Desktop & Tablet Table View -->
                 <div class="hidden sm:block overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-600">
                         <thead class="bg-slate-50 text-slate-700 uppercase text-[10px] font-bold border-y border-slate-200">
                             <tr>
                                 <th class="py-3 px-3">Date</th>
                                 <th class="py-3 px-3">Category</th>
-                                <th class="py-3 px-3">Title & Details</th>
+                                <th class="py-3 px-3">Description & Payment Info</th>
                                 <th class="py-3 px-3">Member / Paid By</th>
                                 <th class="py-3 px-3 text-right">Amount</th>
                                 <th class="py-3 px-3 text-center">Status</th>
                                 <th class="py-3 px-3 text-center">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="historyTableBody" class="divide-y divide-slate-100">
-                            <!-- Populated via JavaScript -->
-                        </tbody>
+                        <tbody id="historyTableBody" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
             </div>
         </section>
 
-        <!-- ================= TAB 3: ADMIN SETTLEMENT & ADMIN SETTINGS ================= -->
+        <!-- ================= TAB 3: ADMIN SETTLEMENT & SETTINGS ================= -->
         <section id="sec-adminSettlement" class="tab-content hidden space-y-5">
 
             <!-- Locked State View -->
@@ -410,7 +455,7 @@
                     <i class="fa-solid fa-lock"></i>
                 </div>
                 <h3 class="text-base font-bold text-slate-900">Admin Mode Required</h3>
-                <p class="text-xs text-slate-500">Unlock Admin Mode using your 4-digit PIN to process QR payments, settle bills, and manage members or categories.</p>
+                <p class="text-xs text-slate-500">Unlock Admin Mode using your 4-digit PIN to inspect QR codes, upload/paste payment receipts & UTRs, settle bills, and manage members or categories.</p>
                 <button onclick="openAdminPinModal()" class="py-2.5 px-5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition shadow-sm">
                     <i class="fa-solid fa-key mr-1.5"></i> Enter Admin PIN
                 </button>
@@ -423,21 +468,33 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                         <div>
-                            <h2 class="text-base font-bold text-slate-900">Pending Admin Payments & QR Pay</h2>
-                            <p class="text-xs text-slate-500">Scan shopkeeper UPI QR codes to pay and mark items settled.</p>
+                            <h2 class="text-base font-bold text-slate-900">Pending Payments (Need Vikash to pay)</h2>
+                            <p class="text-xs text-slate-500">Click any card to inspect details & QR code, or settle with payment screenshot & UTR.</p>
                         </div>
                         <span id="pendingItemsBadge" class="self-start sm:self-auto px-3 py-1 bg-amber-100 text-amber-800 font-bold text-xs rounded-full border border-amber-200">
                             0 Items Pending
                         </span>
                     </div>
 
-                    <!-- Pending Items Grid -->
-                    <div id="pendingAdminList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <!-- Dynamic Pending Items -->
-                    </div>
+                    <div id="pendingAdminList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
                 </div>
 
-                <!-- 2. Admin Settings: Family Members & Categories Card -->
+                <!-- 2. Recently Settled by Admin (With Receipts & UTRs) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Recent Paid & Settled Bills (Active Month)</h2>
+                            <p class="text-xs text-slate-500">Click any settled item to view uploaded/pasted payment screenshot, UTR number, and payment date.</p>
+                        </div>
+                        <span id="settledItemsBadge" class="self-start sm:self-auto px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-full border border-emerald-200">
+                            0 Settled
+                        </span>
+                    </div>
+
+                    <div id="settledAdminList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+
+                <!-- 3. Admin Settings: Family Members & Categories Card -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
                     <div class="pb-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
@@ -452,13 +509,12 @@
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                        
                         <!-- Panel A: Manage Family Members -->
                         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
                             <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
                                 <i class="fa-solid fa-users text-sky-600"></i> Manage Family Members
                             </h3>
-                            
+
                             <form onsubmit="handleAddMember(event)" class="flex gap-2">
                                 <input type="text" id="newMemberInput" required placeholder="Enter name (e.g. Didi)" class="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-sky-500 outline-none">
                                 <button type="submit" class="shrink-0 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition">
@@ -468,9 +524,7 @@
 
                             <div>
                                 <label class="block text-[11px] font-medium text-slate-500 mb-2">Current Members:</label>
-                                <div id="membersPillList" class="flex flex-wrap gap-2">
-                                    <!-- Dynamic Members Pills -->
-                                </div>
+                                <div id="membersPillList" class="flex flex-wrap gap-2"></div>
                             </div>
                         </div>
 
@@ -520,19 +574,15 @@
 
                             <div>
                                 <label class="block text-[11px] font-medium text-slate-500 mb-2">Active Categories:</label>
-                                <div id="categoriesPillList" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1">
-                                    <!-- Dynamic Category Pills -->
-                                </div>
+                                <div id="categoriesPillList" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto p-1"></div>
                             </div>
                         </div>
-
                     </div>
                 </div>
-
             </div>
         </section>
 
-        <!-- ================= TAB 4: CREDIT CARDS STATEMENT TRACKER ================= -->
+        <!-- ================= TAB 4: CREDIT CARDS STATEMENT TRACKER (ADMIN ONLY) ================= -->
         <section id="sec-creditCards" class="tab-content hidden space-y-5">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-slate-100">
@@ -550,14 +600,11 @@
                     </div>
                 </div>
 
-                <!-- Cards Grid -->
-                <div id="creditCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <!-- Dynamic Cards -->
-                </div>
+                <div id="creditCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
         </section>
 
-        <!-- ================= TAB 5: LOANS & EMI TRACKER ================= -->
+        <!-- ================= TAB 5: LOANS & EMI TRACKER (ADMIN ONLY) ================= -->
         <section id="sec-loans" class="tab-content hidden space-y-5">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-5">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-slate-100">
@@ -575,7 +622,6 @@
                     </div>
                 </div>
 
-                <!-- Loans Summary Bar -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                         <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Monthly EMI</p>
@@ -591,10 +637,7 @@
                     </div>
                 </div>
 
-                <!-- Loans Grid -->
-                <div id="loansGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Dynamic Loan Cards -->
-                </div>
+                <div id="loansGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
         </section>
 
@@ -610,7 +653,7 @@
                 </div>
 
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
-                    <h3 class="text-sm font-bold text-slate-900 mb-1">Paid vs Pending Admin Settlement</h3>
+                    <h3 class="text-sm font-bold text-slate-900 mb-1">Paid vs Need Vikash to Pay</h3>
                     <p class="text-xs text-slate-500 mb-4">Comparison of settled expenses vs pending dues</p>
                     <div class="relative h-64 w-full">
                         <canvas id="monthlyTrendChart"></canvas>
@@ -621,7 +664,7 @@
 
     </main>
 
-    <!-- ================= MOBILE FIXED BOTTOM NAVIGATION BAR (< 768px) ================= -->
+    <!-- ================= MOBILE FIXED BOTTOM NAVIGATION BAR ================= -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg no-print">
         <div id="mobileBottomNavGrid" class="grid grid-cols-4 h-16">
             <button onclick="switchTab('addExpense')" id="mob-tab-addExpense" class="mob-tab-btn flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50/70">
@@ -662,10 +705,10 @@
             </div>
             <div>
                 <h3 class="text-base font-bold text-slate-900">Enter Admin Security PIN</h3>
-                <p class="text-xs text-slate-500 mt-1">Unlock Admin Mode to manage settlements and settings.</p>
+                <p class="text-xs text-slate-500 mt-1">Unlock Admin Mode to inspect QR codes, settle bills, and manage settings.</p>
             </div>
             <div>
-                <input type="password" inputmode="numeric" id="adminPinInput" maxlength="4" placeholder="••••" class="w-36 text-center text-2xl font-bold tracking-widest py-2 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-slate-900 focus:border-slate-900 outline-none">
+                <input type="password" inputmode="numeric" id="adminPinInput" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-36 text-center text-2xl font-bold tracking-widest py-2 border-2 border-slate-300 rounded-xl focus:ring-2 focus:ring-slate-900 focus:border-slate-900 outline-none">
             </div>
             <div class="flex gap-2">
                 <button onclick="closeAdminPinModal()" class="flex-1 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Cancel</button>
@@ -674,35 +717,174 @@
         </div>
     </div>
 
-    <!-- 2. QR Code Scan-to-Pay Modal -->
-    <div id="qrPayModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 text-center space-y-4">
-            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-slate-900">Scan Shopkeeper QR Code</h3>
-                <button onclick="closeQrPayModal()" class="text-slate-400 hover:text-slate-600 text-base p-1"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            
-            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col items-center">
-                <img id="qrModalImage" src="" alt="Shopkeeper QR Code" class="max-h-60 object-contain rounded-lg border border-slate-300 shadow-sm mb-3">
-                <p id="qrModalTitle" class="text-sm font-bold text-slate-800"></p>
-                <p id="qrModalAmount" class="text-lg font-extrabold text-emerald-600 mt-0.5"></p>
-                <p id="qrModalUpi" class="text-xs text-slate-500 font-mono mt-1 break-all"></p>
+    <!-- 2. Full Expense Details, QR Code & Payment Proof Viewer Modal -->
+    <div id="expenseDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-start gap-2 pb-3 border-b border-slate-100">
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="detailModalCategoryBadge" class="px-2 py-0.5 text-[10px] font-bold rounded border"></span>
+                        <span id="detailModalStatusBadge" class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full"></span>
+                    </div>
+                    <h3 id="detailModalTitle" class="text-base font-extrabold text-slate-900 mt-1.5"></h3>
+                </div>
+                <button onclick="closeExpenseDetailModal()" class="text-slate-400 hover:text-slate-600 text-base p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
-            <div class="flex gap-2">
-                <button onclick="closeQrPayModal()" class="flex-1 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Close</button>
-                <button id="confirmPayBtn" onclick="" class="flex-1 py-2.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm">
-                    <i class="fa-solid fa-circle-check mr-1"></i> Mark Paid
+            <!-- Core Summary Grid -->
+            <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <div>
+                    <span class="text-slate-500 block text-[11px]">Amount</span>
+                    <span id="detailModalAmount" class="text-lg font-extrabold text-slate-900"></span>
+                </div>
+                <div>
+                    <span class="text-slate-500 block text-[11px]">Bill / Expense Date</span>
+                    <span id="detailModalDate" class="font-bold text-slate-800"></span>
+                </div>
+                <div>
+                    <span class="text-slate-500 block text-[11px]">Added / Paid By</span>
+                    <span id="detailModalMember" class="font-bold text-slate-800"></span>
+                </div>
+                <div id="detailModalUpiRow" class="hidden">
+                    <span class="text-slate-500 block text-[11px]">Shopkeeper UPI ID</span>
+                    <span id="detailModalUpi" class="font-mono font-semibold text-indigo-700 break-all"></span>
+                </div>
+            </div>
+
+            <!-- Notes Box -->
+            <div id="detailModalNotesBox" class="hidden p-3 rounded-xl bg-amber-50/60 border border-amber-200 text-xs text-slate-700">
+                <span class="font-bold text-slate-800 block mb-0.5">Notes / Description:</span>
+                <p id="detailModalNotes"></p>
+            </div>
+
+            <!-- Shopkeeper QR Code Section (If Attached) -->
+            <div id="detailModalQrSection" class="hidden p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-center space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-indigo-900"><i class="fa-solid fa-qrcode mr-1"></i> Shopkeeper UPI QR Code</span>
+                    <a id="detailModalQrDownload" href="" download="shopkeeper_qr.jpg" class="text-[11px] font-semibold text-indigo-700 hover:underline">
+                        <i class="fa-solid fa-download mr-1"></i> Save QR
+                    </a>
+                </div>
+                <img id="detailModalQrImage" src="" alt="Shopkeeper QR Code" class="max-h-64 mx-auto object-contain rounded-xl border border-indigo-300 bg-white p-1.5 shadow-sm">
+            </div>
+
+            <!-- Payment Proof & UTR Section (Shown when Paid) -->
+            <div id="detailModalPaymentProofSection" class="hidden p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                <div class="flex items-center justify-between border-b border-emerald-200/70 pb-2">
+                    <span class="text-xs font-bold text-emerald-900"><i class="fa-solid fa-receipt mr-1"></i> Payment Proof & Settlement Record</span>
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-200/70 text-emerald-900">Verified</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div class="bg-white p-2.5 rounded-lg border border-emerald-200">
+                        <span class="text-[10px] text-slate-500 block">Paid Date</span>
+                        <span id="detailModalPaidDate" class="font-bold text-slate-900">-</span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border border-emerald-200">
+                        <span class="text-[10px] text-slate-500 block">Payment Mode</span>
+                        <span id="detailModalPaymentMode" class="font-bold text-slate-900">-</span>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border border-emerald-200">
+                        <span class="text-[10px] text-slate-500 block">UTR / Ref No.</span>
+                        <span id="detailModalUtr" class="font-mono font-bold text-slate-900 break-all">-</span>
+                    </div>
+                </div>
+
+                <div id="detailModalReceiptWrapper" class="hidden text-center space-y-2 pt-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold text-emerald-900">Payment Receipt Screenshot:</span>
+                        <a id="detailModalReceiptDownload" href="" download="payment_receipt.jpg" class="text-[11px] font-semibold text-emerald-700 hover:underline">
+                            <i class="fa-solid fa-download mr-1"></i> Download Receipt
+                        </a>
+                    </div>
+                    <img id="detailModalReceiptImage" src="" alt="Payment Receipt Screenshot" class="max-h-64 mx-auto object-contain rounded-xl border border-emerald-300 bg-white p-1 shadow-sm">
+                </div>
+            </div>
+
+            <!-- Modal Footer Buttons -->
+            <div class="flex flex-wrap gap-2 pt-1">
+                <button onclick="closeExpenseDetailModal()" class="flex-1 py-2.5 px-4 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Close</button>
+                <button id="detailModalSettleBtn" onclick="" class="hidden flex-1 py-2.5 px-4 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-circle-check"></i> Confirm & Mark Paid
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- 3. Export & Statement Modal (Monthly / Yearly CSV & Print) -->
+    <!-- 3. Admin Settle & Upload/Paste Payment Proof Modal -->
+    <div id="adminSettleModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i> Settle Bill & Add Proof</h3>
+                <button onclick="closeAdminSettleModal()" class="text-slate-400 hover:text-slate-600 text-base p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center">
+                <div class="min-w-0 pr-2">
+                    <p id="settleModalItemTitle" class="text-xs font-bold text-slate-900 truncate"></p>
+                    <p id="settleModalItemMember" class="text-[11px] text-slate-500"></p>
+                </div>
+                <span id="settleModalItemAmount" class="text-base font-extrabold text-emerald-700 shrink-0"></span>
+            </div>
+
+            <form onsubmit="confirmAdminSettleSubmit(event)" class="space-y-3.5">
+                <input type="hidden" id="settleExpenseId" value="">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Date *</label>
+                        <input type="date" id="settlePaidDate" required class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Mode *</label>
+                        <select id="settlePaymentMode" required class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-medium text-slate-800">
+                            <option value="UPI (GPay / PhonePe / Paytm)">UPI (GPay / PhonePe / Paytm)</option>
+                            <option value="Net Banking / IMPS / NEFT">Net Banking / IMPS / NEFT</option>
+                            <option value="Credit / Debit Card">Credit / Debit Card</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">UTR / Transaction Reference Number</label>
+                    <input type="text" id="settleUtrNumber" placeholder="Enter 12-digit UTR or Txn ID (Optional)" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                </div>
+
+                <div class="p-3 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/40 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="text-xs font-semibold text-slate-700">Payment Screenshot (Optional)</label>
+                        <button type="button" onclick="pasteFromClipboard('admin')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition flex items-center gap-1 shadow-2xs">
+                            <i class="fa-solid fa-paste"></i> Paste Screenshot (Ctrl+V)
+                        </button>
+                    </div>
+                    <input type="file" id="settleProofFile" accept="image/*" onchange="handleAdminSettleProofUpload(event)" class="w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200">
+
+                    <div id="settleProofPreviewBox" class="hidden flex items-center gap-3 pt-1">
+                        <img id="settleProofPreviewImg" src="" alt="Settlement Screenshot" class="w-16 h-16 object-cover rounded-lg border border-emerald-300 shadow-sm">
+                        <div>
+                            <p class="text-xs font-semibold text-emerald-700"><i class="fa-solid fa-circle-check"></i> Screenshot Ready</p>
+                            <button type="button" onclick="removeAdminSettleProofImage()" class="text-xs text-rose-600 hover:underline mt-0.5">Remove</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeAdminSettleModal()" class="flex-1 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Cancel</button>
+                    <button type="submit" class="flex-1 py-2.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm">
+                        <i class="fa-solid fa-circle-check mr-1"></i> Confirm & Mark Paid
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Export & Statement Modal -->
     <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4">
             <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-                <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-file-export text-teal-600 mr-1.5"></i> Export & Print Reports</h3>
+                <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-file-export text-teal-600 mr-1.5"></i> Download / Export Report</h3>
                 <button onclick="closeExportModal()" class="text-slate-400 hover:text-slate-600 text-base p-1"><i class="fa-solid fa-xmark"></i></button>
             </div>
 
@@ -760,7 +942,7 @@
         </div>
     </div>
 
-    <!-- 4. Custom Message / Alert Modal -->
+    <!-- 5. Custom Message / Alert Modal -->
     <div id="customAlertModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-xs w-full p-5 text-center space-y-3">
             <div id="alertModalIcon" class="w-10 h-10 rounded-full flex items-center justify-center mx-auto text-lg"></div>
@@ -770,7 +952,7 @@
         </div>
     </div>
 
-    <!-- 5. Add / Edit Credit Card & Monthly Statement Modal -->
+    <!-- 6. Add / Edit Credit Card & Monthly Statement Modal -->
     <div id="creditCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center pb-2 border-b border-slate-100">
@@ -780,25 +962,29 @@
 
             <form onsubmit="handleSaveCard(event)" class="space-y-3.5">
                 <input type="hidden" id="editCardId" value="">
-                <div class="grid grid-cols-3 gap-2.5">
-                    <div class="col-span-2">
-                        <label class="block text-xs font-medium text-slate-700 mb-1">Card Name / Bank *</label>
-                        <input type="text" id="cardName" required placeholder="e.g. HDFC Millennia" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Card Name *</label>
+                        <input type="text" id="cardName" required placeholder="e.g. Millennia" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-slate-700 mb-1">Last 4 Digits *</label>
-                        <input type="text" inputmode="numeric" id="cardDigits" maxlength="4" required placeholder="1234" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Bank Name *</label>
+                        <input type="text" id="cardBank" required placeholder="e.g. HDFC Bank" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-3 gap-2.5">
                     <div>
-                        <label class="block text-xs font-bold text-indigo-900 mb-1">Generated Bill (₹) *</label>
-                        <input type="number" id="cardBillAmount" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 text-sm font-bold text-slate-900 rounded-lg border-2 border-indigo-300 bg-indigo-50/40 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <label class="block text-xs font-medium text-slate-700 mb-1">Last 4 Digits</label>
+                        <input type="text" inputmode="numeric" id="cardDigits" maxlength="4" placeholder="1234" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-900 mb-1">Bill Amount (₹) *</label>
+                        <input type="number" id="cardBillAmount" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 text-xs font-bold text-slate-900 rounded-lg border-2 border-indigo-300 bg-indigo-50/40 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-700 mb-1">Credit Limit (₹)</label>
-                        <input type="number" id="cardCreditLimit" step="1" min="0" placeholder="e.g. 100000" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="number" id="cardCreditLimit" step="1" min="0" placeholder="100000" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
                     </div>
                 </div>
 
@@ -851,7 +1037,7 @@
         </div>
     </div>
 
-    <!-- 6. Add / Edit Loan & EMI Modal -->
+    <!-- 7. Add / Edit Loan & EMI Modal -->
     <div id="loanModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center pb-2 border-b border-slate-100">
@@ -955,8 +1141,9 @@
                 <tr class="bg-gray-100">
                     <th class="border border-gray-300 p-2">Date</th>
                     <th class="border border-gray-300 p-2">Category</th>
-                    <th class="border border-gray-300 p-2">Title / Description</th>
+                    <th class="border border-gray-300 p-2">Description</th>
                     <th class="border border-gray-300 p-2">Member / Paid By</th>
+                    <th class="border border-gray-300 p-2">Payment Info / UTR</th>
                     <th class="border border-gray-300 p-2">Status</th>
                     <th class="border border-gray-300 p-2 text-right">Amount (₹)</th>
                 </tr>
@@ -992,6 +1179,8 @@
         let isAdminUnlocked = false;
         let currentActiveTab = 'addExpense';
         let attachedQrBase64 = "";
+        let attachedDirectProofBase64 = "";
+        let attachedAdminSettleProofBase64 = "";
 
         const MONTH_NAMES = {
             '01': 'January', '02': 'February', '03': 'March', '04': 'April',
@@ -1030,14 +1219,102 @@
             return `${y}-${m}`;
         }
 
-        // --- 3. Initialization ---
+        // --- 3. Initialization & Global Ctrl+V Clipboard Paste ---
         window.addEventListener('DOMContentLoaded', () => {
+            resetToCurrentMonth(true);
+            updateDropdownsAndAdminSettingsUI();
+            initFirestoreListeners();
+        });
+
+        // Global Ctrl+V Paste listener for payment screenshots
+        document.addEventListener('paste', function (e) {
+            const items = (e.clipboardData || (e.originalEvent && e.originalEvent.clipboardData))?.items;
+            if (!items) return;
+
+            for (const item of items) {
+                if (item.type && item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (!file) continue;
+
+                    const adminSettleModal = document.getElementById('adminSettleModal');
+                    const isSettleOpen = adminSettleModal && !adminSettleModal.classList.contains('hidden');
+
+                    if (isSettleOpen) {
+                        compressImageFile(file, 650, 0.72, (base64) => {
+                            attachedAdminSettleProofBase64 = base64;
+                            document.getElementById('settleProofPreviewImg').src = attachedAdminSettleProofBase64;
+                            document.getElementById('settleProofPreviewBox').classList.remove('hidden');
+                            showAlert('Pasted!', 'Payment screenshot pasted into settlement proof.', 'success');
+                        });
+                        e.preventDefault();
+                        break;
+                    }
+
+                    const statusRadio = document.querySelector('input[name="paymentStatus"]:checked');
+                    if (currentActiveTab === 'addExpense' && statusRadio && statusRadio.value === 'paid') {
+                        compressImageFile(file, 650, 0.72, (base64) => {
+                            attachedDirectProofBase64 = base64;
+                            document.getElementById('directProofPreviewImg').src = attachedDirectProofBase64;
+                            document.getElementById('directProofPreviewBox').classList.remove('hidden');
+                            showAlert('Pasted!', 'Payment screenshot pasted into payment proof.', 'success');
+                        });
+                        e.preventDefault();
+                        break;
+                    }
+                }
+            }
+        });
+
+        async function pasteFromClipboard(targetContext) {
+            if (!navigator.clipboard || !navigator.clipboard.read) {
+                showAlert('Press Ctrl+V', 'Click anywhere on this form and press Ctrl+V (or Cmd+V) to paste your copied screenshot.', 'info');
+                return;
+            }
+
+            try {
+                const clipboardItems = await navigator.clipboard.read();
+                let imageFound = false;
+
+                for (const clipboardItem of clipboardItems) {
+                    const imageType = clipboardItem.types.find(type => type.startsWith('image/'));
+                    if (imageType) {
+                        const blob = await clipboardItem.getType(imageType);
+                        imageFound = true;
+                        compressImageFile(blob, 650, 0.72, (base64) => {
+                            if (targetContext === 'admin') {
+                                attachedAdminSettleProofBase64 = base64;
+                                document.getElementById('settleProofPreviewImg').src = attachedAdminSettleProofBase64;
+                                document.getElementById('settleProofPreviewBox').classList.remove('hidden');
+                            } else {
+                                attachedDirectProofBase64 = base64;
+                                document.getElementById('directProofPreviewImg').src = attachedDirectProofBase64;
+                                document.getElementById('directProofPreviewBox').classList.remove('hidden');
+                            }
+                            showAlert('Pasted!', 'Screenshot pasted successfully!', 'success');
+                        });
+                        break;
+                    }
+                }
+
+                if (!imageFound) {
+                    showAlert('No Image Found', 'Copy a screenshot first, then click Paste Screenshot or press Ctrl+V.', 'info');
+                }
+            } catch (err) {
+                showAlert('Press Ctrl+V', 'Browser blocked direct clipboard read. Simply press Ctrl+V on your keyboard to paste the screenshot!', 'info');
+            }
+        }
+
+        function resetToCurrentMonth(isInitial = false) {
             const now = new Date();
             const today = now.toISOString().split('T')[0];
             const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
             const currentYear = String(now.getFullYear());
 
-            document.getElementById('expDate').value = today;
+            if (isInitial) {
+                document.getElementById('expDate').value = today;
+                document.getElementById('expPaidDate').value = today;
+            }
+
             document.getElementById('headerMonthSelect').value = currentMonth;
             document.getElementById('headerYearSelect').value = currentYear;
             document.getElementById('filterMonth').value = `${currentYear}-${currentMonth}`;
@@ -1045,12 +1322,10 @@
             document.getElementById('exportYearDropdown').value = currentYear;
             document.getElementById('currentMonthYearLabel').innerText = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
 
-            // Render default categories & members IMMEDIATELY before Firestore responds
-            updateDropdownsAndAdminSettingsUI();
-
-            // Initialize Firestore Sync
-            initFirestoreListeners();
-        });
+            if (!isInitial) {
+                renderAllViews();
+            }
+        }
 
         function handleHeaderPeriodChange() {
             const m = document.getElementById('headerMonthSelect').value;
@@ -1095,7 +1370,6 @@
             const syncStatus = document.getElementById('syncStatus');
             const syncText = document.getElementById('syncStatusText');
 
-            // 1. Sync Settings (family_settings/config) with automatic migration
             db.collection('family_settings').doc('config').onSnapshot(doc => {
                 if (doc.exists) {
                     const data = doc.data();
@@ -1132,7 +1406,6 @@
                 console.error("Settings sync error:", err);
             });
 
-            // 2. Sync Expenses (family_expenses)
             db.collection('family_expenses').orderBy('date', 'desc').onSnapshot(snapshot => {
                 expensesList = [];
                 snapshot.forEach(doc => {
@@ -1147,7 +1420,6 @@
                 syncText.innerText = "Offline Mode";
             });
 
-            // 3. Sync Credit Cards (family_credit_cards)
             db.collection('family_credit_cards').onSnapshot(snapshot => {
                 creditCardsList = [];
                 snapshot.forEach(doc => {
@@ -1158,7 +1430,6 @@
                 updateTopStats();
             });
 
-            // 4. Sync Loans & EMI (family_loans)
             db.collection('family_loans').onSnapshot(snapshot => {
                 loansList = [];
                 snapshot.forEach(doc => {
@@ -1178,14 +1449,13 @@
         function updateDropdownsAndAdminSettingsUI() {
             const expCatSelect = document.getElementById('expCategory');
             const prevCat = expCatSelect.value;
-            expCatSelect.innerHTML = familyCategories.map(cat => 
+            expCatSelect.innerHTML = familyCategories.map(cat =>
                 `<option value="${cat.id}">${cat.icon} ${cat.label}</option>`
             ).join('');
             if (prevCat && familyCategories.some(c => c.id === prevCat)) {
                 expCatSelect.value = prevCat;
             }
 
-            // Quick Category Click Grid
             const quickGrid = document.getElementById('quickCategoryGrid');
             if (quickGrid) {
                 const selectedCat = expCatSelect.value || (familyCategories[0] && familyCategories[0].id);
@@ -1200,24 +1470,21 @@
                 }).join('');
             }
 
-            // Member Select in Form
             const expPaidBySelect = document.getElementById('expPaidBy');
             const prevMember = expPaidBySelect.value;
-            expPaidBySelect.innerHTML = familyMembers.map(m => 
+            expPaidBySelect.innerHTML = familyMembers.map(m =>
                 `<option value="${m}">${m}</option>`
             ).join('');
             if (prevMember && familyMembers.includes(prevMember)) {
                 expPaidBySelect.value = prevMember;
             }
 
-            // Member Filter in History
             const filterMemberSelect = document.getElementById('filterMember');
             const currentSelected = filterMemberSelect.value;
-            filterMemberSelect.innerHTML = `<option value="ALL">All Members</option>` + 
+            filterMemberSelect.innerHTML = `<option value="ALL">All Members</option>` +
                 familyMembers.map(m => `<option value="${m}">${m}</option>`).join('');
             filterMemberSelect.value = currentSelected || 'ALL';
 
-            // Admin Settings Member Pills
             const membersPillList = document.getElementById('membersPillList');
             if (membersPillList) {
                 membersPillList.innerHTML = familyMembers.map(m => `
@@ -1228,7 +1495,6 @@
                 `).join('');
             }
 
-            // Admin Settings Category Pills
             const categoriesPillList = document.getElementById('categoriesPillList');
             if (categoriesPillList) {
                 categoriesPillList.innerHTML = familyCategories.map(cat => `
@@ -1240,49 +1506,20 @@
             }
         }
 
-        // --- 5. Form Dynamic Interactions ---
-        function handlePaymentStatusChange(status) {
-            const wrapper = document.getElementById('memberSelectorWrapper');
-            const label = document.getElementById('memberSelectLabel');
-            const select = document.getElementById('expPaidBy');
-            const lblPaid = document.getElementById('lblStatusPaid');
-            const lblPending = document.getElementById('lblStatusPending');
-
-            if (status === 'paid') {
-                lblPaid.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 cursor-pointer transition text-xs font-bold text-emerald-900 text-center";
-                lblPending.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-amber-400 transition text-xs font-medium text-slate-700 text-center";
-                
-                wrapper.className = "p-3 rounded-xl bg-emerald-100/70 border border-emerald-300 transition-all";
-                label.className = "block text-xs font-bold text-emerald-950 mb-1.5";
-                label.innerHTML = '<i class="fa-solid fa-hand-holding-dollar text-emerald-700 mr-1"></i> Who Paid Locally? *';
-                select.className = "w-full px-3.5 py-2 text-sm rounded-lg border border-emerald-400 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-slate-900 transition";
-            } else {
-                lblPending.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50 cursor-pointer transition text-xs font-bold text-amber-900 text-center";
-                lblPaid.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-emerald-400 transition text-xs font-medium text-slate-700 text-center";
-                
-                wrapper.className = "p-3 rounded-xl bg-amber-100/60 border border-amber-200 transition-all";
-                label.className = "block text-xs font-bold text-amber-900 mb-1.5";
-                label.innerHTML = '<i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Entered By (Family Member) *';
-                select.className = "w-full px-3.5 py-2 text-sm rounded-lg border border-amber-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none font-medium text-slate-800 transition";
-            }
-        }
-
-        function handleQrFileUpload(event) {
-            const file = event.target.files[0];
+        // --- 5. Image Compression Utility ---
+        function compressImageFile(file, maxWidth, quality, callback) {
             if (!file) return;
-
             const reader = new FileReader();
             reader.onload = function(e) {
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const MAX_WIDTH = 500;
                     let width = img.width;
                     let height = img.height;
 
-                    if (width > MAX_WIDTH) {
-                        height = Math.round((height * MAX_WIDTH) / width);
-                        width = MAX_WIDTH;
+                    if (width > maxWidth) {
+                        height = Math.round((height * maxWidth) / width);
+                        width = maxWidth;
                     }
 
                     canvas.width = width;
@@ -1290,13 +1527,55 @@
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
 
-                    attachedQrBase64 = canvas.toDataURL('image/jpeg', 0.7);
-                    document.getElementById('qrPreviewImg').src = attachedQrBase64;
-                    document.getElementById('qrPreviewBox').classList.remove('hidden');
+                    callback(canvas.toDataURL('image/jpeg', quality));
                 };
                 img.src = e.target.result;
             };
             reader.readAsDataURL(file);
+        }
+
+        // --- 6. Form Dynamic Interactions & Image Uploads ---
+        function handlePaymentStatusChange(status) {
+            const wrapper = document.getElementById('memberSelectorWrapper');
+            const label = document.getElementById('memberSelectLabel');
+            const select = document.getElementById('expPaidBy');
+            const lblPaid = document.getElementById('lblStatusPaid');
+            const lblPending = document.getElementById('lblStatusPending');
+            const proofBox = document.getElementById('directPaidProofBox');
+
+            if (status === 'paid') {
+                lblPaid.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 cursor-pointer transition text-xs font-bold text-emerald-900 text-center";
+                lblPending.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-amber-400 transition text-xs font-medium text-slate-700 text-center";
+
+                wrapper.className = "p-3 rounded-xl bg-emerald-100/70 border border-emerald-300 transition-all";
+                label.className = "block text-xs font-bold text-emerald-950 mb-1.5";
+                label.innerHTML = '<i class="fa-solid fa-hand-holding-dollar text-emerald-700 mr-1"></i> Paid By (Family Member) *';
+                select.className = "w-full px-3.5 py-2 text-sm rounded-lg border border-emerald-400 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-slate-900 transition";
+
+                proofBox.classList.remove('hidden');
+                if (!document.getElementById('expPaidDate').value) {
+                    document.getElementById('expPaidDate').value = document.getElementById('expDate').value || new Date().toISOString().split('T')[0];
+                }
+            } else {
+                lblPending.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border-2 border-amber-500 bg-amber-50 cursor-pointer transition text-xs font-bold text-amber-900 text-center";
+                lblPaid.className = "flex items-center justify-center p-2.5 sm:p-3 rounded-xl border border-slate-300 bg-white cursor-pointer hover:border-emerald-400 transition text-xs font-medium text-slate-700 text-center";
+
+                wrapper.className = "p-3 rounded-xl bg-amber-100/60 border border-amber-200 transition-all";
+                label.className = "block text-xs font-bold text-amber-900 mb-1.5";
+                label.innerHTML = '<i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Added By (Family Member) *';
+                select.className = "w-full px-3.5 py-2 text-sm rounded-lg border border-amber-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none font-medium text-slate-800 transition";
+
+                proofBox.classList.add('hidden');
+            }
+        }
+
+        function handleQrFileUpload(event) {
+            const file = event.target.files[0];
+            compressImageFile(file, 550, 0.75, (base64) => {
+                attachedQrBase64 = base64;
+                document.getElementById('qrPreviewImg').src = attachedQrBase64;
+                document.getElementById('qrPreviewBox').classList.remove('hidden');
+            });
         }
 
         function removeQrImage() {
@@ -1305,7 +1584,22 @@
             document.getElementById('qrPreviewBox').classList.add('hidden');
         }
 
-        // --- 6. Save Expense Handler ---
+        function handleDirectProofUpload(event) {
+            const file = event.target.files[0];
+            compressImageFile(file, 650, 0.72, (base64) => {
+                attachedDirectProofBase64 = base64;
+                document.getElementById('directProofPreviewImg').src = attachedDirectProofBase64;
+                document.getElementById('directProofPreviewBox').classList.remove('hidden');
+            });
+        }
+
+        function removeDirectProofImage() {
+            attachedDirectProofBase64 = "";
+            document.getElementById('expPaymentProofFile').value = "";
+            document.getElementById('directProofPreviewBox').classList.add('hidden');
+        }
+
+        // --- 7. Save Expense Handler ---
         async function handleSaveExpense(e) {
             e.preventDefault();
 
@@ -1323,6 +1617,18 @@
                 return;
             }
 
+            let paidDate = null;
+            let paymentMode = null;
+            let utrNumber = null;
+            let paymentProofImage = null;
+
+            if (statusRadio === 'paid') {
+                paidDate = document.getElementById('expPaidDate').value || date;
+                paymentMode = document.getElementById('expPaymentMode').value || 'UPI';
+                utrNumber = document.getElementById('expUtrNumber').value.trim() || null;
+                paymentProofImage = attachedDirectProofBase64 || null;
+            }
+
             const newExpense = {
                 title,
                 amount,
@@ -1330,6 +1636,10 @@
                 date,
                 status: statusRadio,
                 paidBy,
+                paidDate,
+                paymentMode,
+                utrNumber,
+                paymentProofImage,
                 upiId: upiId || null,
                 qrImage: attachedQrBase64 || null,
                 notes: notes || '',
@@ -1347,7 +1657,9 @@
                 document.getElementById('expenseForm').reset();
                 const today = new Date().toISOString().split('T')[0];
                 document.getElementById('expDate').value = today;
+                document.getElementById('expPaidDate').value = today;
                 removeQrImage();
+                removeDirectProofImage();
                 handlePaymentStatusChange('pending');
                 updateDropdownsAndAdminSettingsUI();
 
@@ -1358,7 +1670,7 @@
             }
         }
 
-        // --- 7. Admin Settings Actions ---
+        // --- 8. Admin Settings Actions ---
         async function handleAddMember(e) {
             e.preventDefault();
             if (!isAdminUnlocked) return;
@@ -1392,7 +1704,7 @@
         async function handleAddCategory(e) {
             e.preventDefault();
             if (!isAdminUnlocked) return;
-            
+
             const label = document.getElementById('newCatLabel').value.trim();
             const icon = document.getElementById('newCatIcon').value;
             const color = document.getElementById('newCatColor').value;
@@ -1440,7 +1752,7 @@
             }
         }
 
-        // --- 8. Render Views & History ---
+        // --- 9. Render Views & History ---
         function renderAllViews() {
             renderExpenseHistory();
             renderAdminSettlement();
@@ -1472,12 +1784,15 @@
             tbody.innerHTML = filtered.map(item => {
                 const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
                 const isPaid = item.status === 'paid';
+                const hasQr = Boolean(item.qrImage || item.upiId);
+                const hasProof = Boolean(item.paymentProofImage || item.utrNumber || item.paymentMode || item.paidDate);
+
                 const memberBadgeHTML = isPaid
                     ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check mr-1 text-[10px]"></i> Paid by ${item.paidBy || 'Member'}</span>`
-                    : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1 text-[10px]"></i> Added by ${item.paidBy || 'Member'} • Pending Admin</span>`;
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1 text-[10px]"></i> Added by ${item.paidBy || 'Member'}</span>`;
 
                 return `
-                    <tr class="hover:bg-slate-50/80 transition">
+                    <tr onclick="openExpenseDetailModal('${item.id}')" class="hover:bg-slate-50/90 transition cursor-pointer">
                         <td class="py-3 px-3 font-medium text-slate-700 whitespace-nowrap">${item.date}</td>
                         <td class="py-3 px-3 whitespace-nowrap">
                             <span class="inline-flex items-center px-2 py-1 rounded-md text-[11px] font-semibold badge-color-${catObj.color} border">
@@ -1485,8 +1800,13 @@
                             </span>
                         </td>
                         <td class="py-3 px-3">
-                            <div class="font-bold text-slate-900">${item.title}</div>
+                            <div class="font-bold text-slate-900 flex items-center gap-1.5">
+                                <span>${item.title}</span>
+                                ${hasQr ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-indigo-100 text-indigo-700 font-semibold"><i class="fa-solid fa-qrcode"></i> QR</span>` : ''}
+                                ${hasProof && isPaid ? `<span class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-100 text-emerald-700 font-semibold"><i class="fa-solid fa-receipt"></i> Proof</span>` : ''}
+                            </div>
                             ${item.notes ? `<div class="text-[11px] text-slate-500">${item.notes}</div>` : ''}
+                            ${isPaid && (item.paymentMode || item.utrNumber) ? `<div class="text-[10px] text-emerald-700 font-medium mt-0.5">${item.paymentMode || ''}${item.utrNumber ? ` • UTR: ${item.utrNumber}` : ''}${item.paidDate ? ` • Paid: ${item.paidDate}` : ''}</div>` : ''}
                         </td>
                         <td class="py-3 px-3 whitespace-nowrap">${memberBadgeHTML}</td>
                         <td class="py-3 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">
@@ -1494,20 +1814,24 @@
                         </td>
                         <td class="py-3 px-3 text-center whitespace-nowrap">
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">
-                                ${isPaid ? 'Paid / Settled' : 'Pending Admin'}
+                                ${isPaid ? 'Paid / Settled' : 'Need Vikash to pay'}
                             </span>
                         </td>
-                        <td class="py-3 px-3 text-center whitespace-nowrap">
-                            <div class="flex items-center justify-center space-x-2">
-                                ${item.qrImage || item.upiId ? `
-                                    <button onclick="openQrModal('${item.id}')" class="p-1.5 text-indigo-600 hover:text-indigo-800" title="View UPI / QR">
-                                        <i class="fa-solid fa-qrcode"></i>
-                                    </button>
-                                ` : ''}
+                        <td onclick="event.stopPropagation()" class="py-3 px-3 text-center whitespace-nowrap">
+                            <div class="flex items-center justify-center space-x-1.5">
+                                <button onclick="openExpenseDetailModal('${item.id}')" class="px-2 py-1 rounded bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-800 text-[11px] font-semibold transition" title="View Full Details, QR & Proof">
+                                    <i class="fa-solid fa-eye mr-1"></i>View
+                                </button>
                                 ${isAdminUnlocked ? `
-                                    <button onclick="toggleExpenseStatus('${item.id}')" class="p-1.5 text-slate-500 hover:text-emerald-600" title="Toggle Paid Status">
-                                        <i class="fa-solid fa-arrows-rotate"></i>
-                                    </button>
+                                    ${!isPaid ? `
+                                        <button onclick="openAdminSettleModal('${item.id}')" class="p-1.5 text-emerald-600 hover:text-emerald-800" title="Pay & Settle with Proof">
+                                            <i class="fa-solid fa-circle-check"></i>
+                                        </button>
+                                    ` : `
+                                        <button onclick="markExpenseUnpaid('${item.id}')" class="p-1.5 text-slate-400 hover:text-amber-600" title="Revert to Need Vikash to pay">
+                                            <i class="fa-solid fa-rotate-left"></i>
+                                        </button>
+                                    `}
                                     <button onclick="deleteExpenseItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600" title="Delete Expense">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
@@ -1522,13 +1846,20 @@
             mobileContainer.innerHTML = filtered.map(item => {
                 const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
                 const isPaid = item.status === 'paid';
+                const hasQr = Boolean(item.qrImage || item.upiId);
+                const hasProof = Boolean(item.paymentProofImage || item.utrNumber || item.paymentMode);
+
                 return `
-                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                    <div onclick="openExpenseDetailModal('${item.id}')" class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white transition cursor-pointer space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold badge-color-${catObj.color} border">
-                                    <span class="mr-1">${catObj.icon}</span> ${catObj.label}
-                                </span>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold badge-color-${catObj.color} border">
+                                        <span class="mr-1">${catObj.icon}</span> ${catObj.label}
+                                    </span>
+                                    ${hasQr ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold"><i class="fa-solid fa-qrcode"></i> QR</span>` : ''}
+                                    ${hasProof && isPaid ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold"><i class="fa-solid fa-receipt"></i> Proof</span>` : ''}
+                                </div>
                                 <h4 class="font-bold text-sm text-slate-900 mt-1 truncate">${item.title}</h4>
                             </div>
                             <div class="text-right shrink-0">
@@ -1537,20 +1868,21 @@
                             </div>
                         </div>
                         ${item.notes ? `<p class="text-[11px] text-slate-500">${item.notes}</p>` : ''}
-                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                        ${isPaid && (item.paymentMode || item.utrNumber) ? `<p class="text-[10px] text-emerald-700 font-medium">${item.paymentMode || ''}${item.utrNumber ? ` • UTR: ${item.utrNumber}` : ''}</p>` : ''}
+                        <div onclick="event.stopPropagation()" class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                                ${isPaid ? `Paid by ${item.paidBy || 'Member'}` : `${item.paidBy || 'Member'} • Pending`}
+                                ${isPaid ? `Paid by ${item.paidBy || 'Member'}` : `${item.paidBy || 'Member'} • Need Vikash to pay`}
                             </span>
-                            <div class="flex items-center gap-2">
-                                ${item.qrImage || item.upiId ? `
-                                    <button onclick="openQrModal('${item.id}')" class="px-2 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] font-semibold">
-                                        <i class="fa-solid fa-qrcode mr-1"></i>QR
-                                    </button>
-                                ` : ''}
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="openExpenseDetailModal('${item.id}')" class="px-2.5 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] font-semibold">
+                                    <i class="fa-solid fa-eye mr-1"></i>Details
+                                </button>
                                 ${isAdminUnlocked ? `
-                                    <button onclick="toggleExpenseStatus('${item.id}')" class="p-1.5 text-slate-600 hover:text-emerald-600">
-                                        <i class="fa-solid fa-arrows-rotate"></i>
-                                    </button>
+                                    ${!isPaid ? `
+                                        <button onclick="openAdminSettleModal('${item.id}')" class="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] font-semibold">
+                                            Settle
+                                        </button>
+                                    ` : ''}
                                     <button onclick="deleteExpenseItem('${item.id}')" class="p-1.5 text-rose-500">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
@@ -1569,13 +1901,18 @@
             renderExpenseHistory();
         }
 
-        // --- 9. Admin Settlement Tab Content ---
+        // --- 10. Admin Settlement Tab Content ---
         function renderAdminSettlement() {
             const pendingList = expensesList.filter(i => i.status === 'pending');
+            const selectedPeriod = getSelectedPeriod();
+            const settledMonthList = expensesList.filter(i => i.status === 'paid' && i.date && i.date.startsWith(selectedPeriod));
+
             const badgeCount = document.getElementById('pendingBadgeCount');
             const mobBadgeCount = document.getElementById('mobPendingBadgeCount');
             const pendingItemsBadge = document.getElementById('pendingItemsBadge');
             const pendingAdminList = document.getElementById('pendingAdminList');
+            const settledItemsBadge = document.getElementById('settledItemsBadge');
+            const settledAdminList = document.getElementById('settledAdminList');
 
             if (pendingList.length > 0) {
                 badgeCount.innerText = pendingList.length;
@@ -1590,73 +1927,255 @@
             }
 
             pendingItemsBadge.innerText = `${pendingList.length} Items Pending`;
+            if (settledItemsBadge) settledItemsBadge.innerText = `${settledMonthList.length} Settled`;
 
             if (pendingList.length === 0) {
-                pendingAdminList.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">All expenses are settled! No pending Admin payments.</div>`;
-                return;
+                pendingAdminList.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">All expenses are settled! No pending Vikash payments.</div>`;
+            } else {
+                pendingAdminList.innerHTML = pendingList.map(item => {
+                    const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
+                    const hasQr = Boolean(item.qrImage);
+                    return `
+                        <div onclick="openExpenseDetailModal('${item.id}')" class="bg-slate-50 hover:bg-white rounded-xl p-4 border border-slate-200 hover:border-indigo-300 transition cursor-pointer flex flex-col justify-between space-y-3 shadow-2xs">
+                            <div>
+                                <div class="flex justify-between items-start gap-2">
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded badge-color-${catObj.color} border">
+                                        ${catObj.icon} ${catObj.label}
+                                    </span>
+                                    <span class="text-xs font-semibold text-slate-500">${item.date}</span>
+                                </div>
+                                <h4 class="font-bold text-slate-900 text-sm mt-2">${item.title}</h4>
+                                <p class="text-xs font-semibold text-amber-800 mt-1"><i class="fa-solid fa-user-tag"></i> Added by: <strong>${item.paidBy || 'Member'}</strong></p>
+                                ${item.notes ? `<p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${item.notes}</p>` : ''}
+                                <p class="text-lg font-extrabold text-slate-900 mt-1.5">₹${item.amount.toLocaleString('en-IN')}</p>
+                            </div>
+
+                            <div onclick="event.stopPropagation()" class="pt-2.5 border-t border-slate-200 space-y-2">
+                                <button onclick="openExpenseDetailModal('${item.id}')" class="w-full py-2 px-3 ${hasQr ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'} text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 border">
+                                    <i class="fa-solid ${hasQr ? 'fa-qrcode' : 'fa-eye'}"></i> ${hasQr ? 'Open QR & View Details' : 'View Expense Details'}
+                                </button>
+
+                                ${!hasQr && item.upiId ? `
+                                    <div class="text-[11px] bg-slate-200/70 px-2 py-1.5 rounded text-slate-700 font-mono text-center break-all">UPI: ${item.upiId}</div>
+                                ` : ''}
+
+                                <button onclick="openAdminSettleModal('${item.id}')" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition shadow-sm flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-circle-check"></i> Pay & Settle (Add Proof)
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
             }
 
-            pendingAdminList.innerHTML = pendingList.map(item => {
-                const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
-                return `
-                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col justify-between space-y-3">
-                        <div>
-                            <div class="flex justify-between items-start gap-2">
-                                <span class="px-2 py-0.5 text-[10px] font-bold rounded badge-color-${catObj.color} border">
-                                    ${catObj.icon} ${catObj.label}
-                                </span>
-                                <span class="text-xs font-semibold text-slate-500">${item.date}</span>
+            if (settledAdminList) {
+                if (settledMonthList.length === 0) {
+                    settledAdminList.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">No settled expenses recorded for this month yet.</div>`;
+                } else {
+                    settledAdminList.innerHTML = settledMonthList.map(item => {
+                        const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
+                        const hasProofImg = Boolean(item.paymentProofImage);
+                        return `
+                            <div onclick="openExpenseDetailModal('${item.id}')" class="bg-emerald-50/40 hover:bg-white rounded-xl p-4 border border-emerald-200 transition cursor-pointer flex flex-col justify-between space-y-2.5">
+                                <div>
+                                    <div class="flex justify-between items-start gap-2">
+                                        <span class="px-2 py-0.5 text-[10px] font-bold rounded badge-color-${catObj.color} border">
+                                            ${catObj.icon} ${catObj.label}
+                                        </span>
+                                        <span class="text-[11px] font-bold text-emerald-700">Paid: ${item.paidDate || item.date}</span>
+                                    </div>
+                                    <h4 class="font-bold text-slate-900 text-sm mt-2">${item.title}</h4>
+                                    <p class="text-xs text-slate-600 mt-0.5">Paid by: <strong>${item.paidBy || 'Member'}</strong> • ${item.paymentMode || 'Settled'}</p>
+                                    ${item.utrNumber ? `<p class="text-[11px] font-mono text-slate-700 mt-0.5">UTR: ${item.utrNumber}</p>` : ''}
+                                    <p class="text-base font-extrabold text-emerald-800 mt-1">₹${item.amount.toLocaleString('en-IN')}</p>
+                                </div>
+                                <div onclick="event.stopPropagation()" class="pt-2 border-t border-emerald-200/70">
+                                    <button onclick="openExpenseDetailModal('${item.id}')" class="w-full py-1.5 px-3 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5">
+                                        <i class="fa-solid ${hasProofImg ? 'fa-receipt' : 'fa-eye'}"></i> ${hasProofImg ? 'View Receipt Screenshot & Details' : 'View Settlement Details'}
+                                    </button>
+                                </div>
                             </div>
-                            <h4 class="font-bold text-slate-900 text-sm mt-2">${item.title}</h4>
-                            <p class="text-xs font-semibold text-amber-800 mt-1"><i class="fa-solid fa-user-tag"></i> Added by: <strong>${item.paidBy || 'Member'}</strong></p>
-                            <p class="text-lg font-extrabold text-slate-900 mt-1">₹${item.amount.toLocaleString('en-IN')}</p>
-                        </div>
-
-                        <div class="pt-2 border-t border-slate-200 space-y-2">
-                            ${item.qrImage ? `
-                                <button onclick="openQrModal('${item.id}')" class="w-full py-2 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 border border-indigo-200">
-                                    <i class="fa-solid fa-qrcode"></i> Scan QR & Pay Shopkeeper
-                                </button>
-                            ` : item.upiId ? `
-                                <div class="text-[11px] bg-slate-200/70 px-2 py-1.5 rounded text-slate-700 font-mono text-center break-all">UPI: ${item.upiId}</div>
-                            ` : ''}
-
-                            <button onclick="settlePendingExpense('${item.id}')" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition shadow-sm flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-circle-check"></i> Mark Settled / Paid
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+                        `;
+                    }).join('');
+                }
+            }
         }
 
-        async function settlePendingExpense(id) {
+        // --- 11. Full Expense Details, QR & Proof Viewer Modal ---
+        function openExpenseDetailModal(id) {
+            const item = expensesList.find(i => i.id === id);
+            if (!item) return;
+
+            const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
+            const isPaid = item.status === 'paid';
+
+            const catBadge = document.getElementById('detailModalCategoryBadge');
+            catBadge.className = `px-2 py-0.5 text-[10px] font-bold rounded badge-color-${catObj.color} border`;
+            catBadge.innerText = `${catObj.icon} ${catObj.label}`;
+
+            const statusBadge = document.getElementById('detailModalStatusBadge');
+            statusBadge.className = `px-2.5 py-0.5 text-[10px] font-extrabold uppercase rounded-full ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}`;
+            statusBadge.innerText = isPaid ? 'Paid / Settled' : 'Need Vikash to pay';
+
+            document.getElementById('detailModalTitle').innerText = item.title;
+            document.getElementById('detailModalAmount').innerText = `₹${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+            document.getElementById('detailModalDate').innerText = item.date || '-';
+            document.getElementById('detailModalMember').innerText = item.paidBy || 'Member';
+
+            const upiRow = document.getElementById('detailModalUpiRow');
+            if (item.upiId) {
+                document.getElementById('detailModalUpi').innerText = item.upiId;
+                upiRow.classList.remove('hidden');
+            } else {
+                upiRow.classList.add('hidden');
+            }
+
+            const notesBox = document.getElementById('detailModalNotesBox');
+            if (item.notes) {
+                document.getElementById('detailModalNotes').innerText = item.notes;
+                notesBox.classList.remove('hidden');
+            } else {
+                notesBox.classList.add('hidden');
+            }
+
+            // Shopkeeper QR Code Section
+            const qrSection = document.getElementById('detailModalQrSection');
+            if (item.qrImage) {
+                document.getElementById('detailModalQrImage').src = item.qrImage;
+                document.getElementById('detailModalQrDownload').href = item.qrImage;
+                qrSection.classList.remove('hidden');
+            } else {
+                qrSection.classList.add('hidden');
+            }
+
+            // Payment Proof & UTR Section
+            const proofSection = document.getElementById('detailModalPaymentProofSection');
+            const receiptWrapper = document.getElementById('detailModalReceiptWrapper');
+            if (isPaid) {
+                document.getElementById('detailModalPaidDate').innerText = item.paidDate || item.date || '-';
+                document.getElementById('detailModalPaymentMode').innerText = item.paymentMode || 'Settled';
+                document.getElementById('detailModalUtr').innerText = item.utrNumber || 'Not Provided';
+
+                if (item.paymentProofImage) {
+                    document.getElementById('detailModalReceiptImage').src = item.paymentProofImage;
+                    document.getElementById('detailModalReceiptDownload').href = item.paymentProofImage;
+                    receiptWrapper.classList.remove('hidden');
+                } else {
+                    receiptWrapper.classList.add('hidden');
+                }
+                proofSection.classList.remove('hidden');
+            } else {
+                proofSection.classList.add('hidden');
+            }
+
+            // Confirm & Mark Paid Action Button (Visible when pending)
+            const settleBtn = document.getElementById('detailModalSettleBtn');
+            if (!isPaid) {
+                settleBtn.classList.remove('hidden');
+                settleBtn.onclick = () => {
+                    closeExpenseDetailModal();
+                    openAdminSettleModal(item.id);
+                };
+            } else {
+                settleBtn.classList.add('hidden');
+            }
+
+            document.getElementById('expenseDetailModal').classList.remove('hidden');
+        }
+
+        function closeExpenseDetailModal() {
+            document.getElementById('expenseDetailModal').classList.add('hidden');
+        }
+
+        // --- 12. Admin Settle & Upload/Paste Payment Proof Modal ---
+        function openAdminSettleModal(id) {
             if (!isAdminUnlocked) {
                 openAdminPinModal();
                 return;
             }
-            if (db) {
-                await db.collection('family_expenses').doc(id).update({ status: 'paid' });
-            } else {
-                const item = expensesList.find(i => i.id === id);
-                if (item) item.status = 'paid';
-                renderAllViews();
-            }
-            showAlert('Settled', 'Expense marked as Paid successfully.', 'success');
-        }
-
-        async function toggleExpenseStatus(id) {
-            if (!isAdminUnlocked) return;
             const item = expensesList.find(i => i.id === id);
             if (!item) return;
 
-            const nextStatus = item.status === 'paid' ? 'pending' : 'paid';
+            document.getElementById('settleExpenseId').value = item.id;
+            document.getElementById('settleModalItemTitle').innerText = item.title;
+            document.getElementById('settleModalItemMember').innerText = `Added by ${item.paidBy || 'Member'} • Bill Date: ${item.date}`;
+            document.getElementById('settleModalItemAmount').innerText = `₹${item.amount.toLocaleString('en-IN')}`;
+
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('settlePaidDate').value = today;
+            document.getElementById('settlePaymentMode').value = 'UPI (GPay / PhonePe / Paytm)';
+            document.getElementById('settleUtrNumber').value = '';
+            removeAdminSettleProofImage();
+
+            document.getElementById('adminSettleModal').classList.remove('hidden');
+        }
+
+        function closeAdminSettleModal() {
+            document.getElementById('adminSettleModal').classList.add('hidden');
+        }
+
+        function handleAdminSettleProofUpload(event) {
+            const file = event.target.files[0];
+            compressImageFile(file, 650, 0.72, (base64) => {
+                attachedAdminSettleProofBase64 = base64;
+                document.getElementById('settleProofPreviewImg').src = attachedAdminSettleProofBase64;
+                document.getElementById('settleProofPreviewBox').classList.remove('hidden');
+            });
+        }
+
+        function removeAdminSettleProofImage() {
+            attachedAdminSettleProofBase64 = "";
+            const fileInput = document.getElementById('settleProofFile');
+            if (fileInput) fileInput.value = "";
+            document.getElementById('settleProofPreviewBox').classList.add('hidden');
+        }
+
+        async function confirmAdminSettleSubmit(e) {
+            e.preventDefault();
+            if (!isAdminUnlocked) return;
+
+            const id = document.getElementById('settleExpenseId').value;
+            const paidDate = document.getElementById('settlePaidDate').value || new Date().toISOString().split('T')[0];
+            const paymentMode = document.getElementById('settlePaymentMode').value;
+            const utrNumber = document.getElementById('settleUtrNumber').value.trim();
+
+            const updatePayload = {
+                status: 'paid',
+                paidDate,
+                paymentMode,
+                utrNumber: utrNumber || null,
+                paymentProofImage: attachedAdminSettleProofBase64 || null,
+                settledByAdmin: true,
+                settledAt: new Date().toISOString()
+            };
+
+            try {
+                if (db) {
+                    await db.collection('family_expenses').doc(id).update(updatePayload);
+                } else {
+                    const item = expensesList.find(i => i.id === id);
+                    if (item) Object.assign(item, updatePayload);
+                    renderAllViews();
+                }
+
+                closeAdminSettleModal();
+                showAlert('Settled & Saved', 'Bill marked Paid with your payment details & proof!', 'success');
+            } catch (err) {
+                console.error('Settle update error:', err);
+                showAlert('Error', 'Failed to update settlement details.', 'error');
+            }
+        }
+
+        async function markExpenseUnpaid(id) {
+            if (!isAdminUnlocked) return;
             if (db) {
-                await db.collection('family_expenses').doc(id).update({ status: nextStatus });
+                await db.collection('family_expenses').doc(id).update({ status: 'pending' });
             } else {
-                item.status = nextStatus;
+                const item = expensesList.find(i => i.id === id);
+                if (item) item.status = 'pending';
                 renderAllViews();
             }
+            showAlert('Updated', 'Expense reverted to Need Vikash to pay status.', 'info');
         }
 
         async function deleteExpenseItem(id) {
@@ -1670,30 +2189,7 @@
             showAlert('Deleted', 'Expense item removed.', 'info');
         }
 
-        // --- 10. QR Pay Modal Controls ---
-        function openQrModal(id) {
-            const item = expensesList.find(i => i.id === id);
-            if (!item) return;
-
-            document.getElementById('qrModalTitle').innerText = item.title;
-            document.getElementById('qrModalAmount').innerText = `₹${item.amount.toLocaleString('en-IN')}`;
-            document.getElementById('qrModalUpi').innerText = item.upiId ? `UPI ID: ${item.upiId}` : '';
-            document.getElementById('qrModalImage').src = item.qrImage || 'https://placehold.co/300x300/f1f5f9/475569?text=No+QR+Image';
-            
-            const confirmBtn = document.getElementById('confirmPayBtn');
-            confirmBtn.onclick = async () => {
-                await settlePendingExpense(item.id);
-                closeQrPayModal();
-            };
-
-            document.getElementById('qrPayModal').classList.remove('hidden');
-        }
-
-        function closeQrPayModal() {
-            document.getElementById('qrPayModal').classList.add('hidden');
-        }
-
-        // --- 11. WhatsApp Summary Sharing (With Modern Clipboard + Fallback) ---
+        // --- 13. WhatsApp Summary Sharing ---
         async function shareWhatsAppSummary() {
             const period = getSelectedPeriod();
             const [yr, mo] = period.split('-');
@@ -1703,12 +2199,12 @@
             const targetList = pending.length > 0 ? pending : expensesList.filter(i => i.status === 'pending');
 
             if (targetList.length === 0) {
-                showAlert('All Settled', 'There are currently no pending expenses to share.', 'info');
+                showAlert('All Settled', 'There are currently no pending expenses marked Need Vikash to pay.', 'info');
                 return;
             }
 
             let totalPending = 0;
-            let text = `*📋 Pending Family Expenses (${periodTitle})*\n-----------------------------------\n`;
+            let text = `*📋 Pending Family Expenses - Need Vikash to pay (${periodTitle})*\n-----------------------------------\n`;
             targetList.forEach((item, idx) => {
                 const catObj = familyCategories.find(c => c.id === item.category);
                 const catName = catObj ? catObj.label : item.category;
@@ -1718,7 +2214,7 @@
                 if (item.qrImage) text += ` 📷QR`;
                 text += `\n`;
             });
-            text += `-----------------------------------\n*Total Pending Admin Pay: ₹${totalPending.toLocaleString('en-IN')}*\nPlease process pending payments.`;
+            text += `-----------------------------------\n*Total Need Vikash to pay: ₹${totalPending.toLocaleString('en-IN')}*\nPlease process pending payments.`;
 
             let copied = false;
             if (navigator.clipboard && window.isSecureContext) {
@@ -1756,7 +2252,7 @@
             showAlert('Copied!', 'WhatsApp summary copied to clipboard! Paste it directly into WhatsApp.', 'success');
         }
 
-        // --- 12. Stats & Analytics Charts ---
+        // --- 14. Stats & Analytics Charts ---
         function updateTopStats() {
             const selectedPeriod = getSelectedPeriod();
             const monthExpenses = expensesList.filter(i => i.date && i.date.startsWith(selectedPeriod));
@@ -1829,7 +2325,7 @@
             monthlyTrendChartInstance = new Chart(trendCanvas.getContext('2d'), {
                 type: 'bar',
                 data: {
-                    labels: ['Paid / Settled', 'Pending Admin Pay'],
+                    labels: ['Paid / Settled', 'Need Vikash to pay'],
                     datasets: [{
                         label: 'Amount (₹)',
                         data: [paidSum, pendingSum],
@@ -1846,7 +2342,7 @@
             });
         }
 
-        // --- 13. Credit Cards Management ---
+        // --- 15. Credit Cards Management ---
         function openCardModal(cardId = null) {
             const modal = document.getElementById('creditCardModal');
             const defaultMonth = document.getElementById('headerMonthSelect').value;
@@ -1858,6 +2354,7 @@
                 document.getElementById('cardModalTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-indigo-600 mr-1.5"></i> Log / Update Monthly Card Bill';
                 document.getElementById('editCardId').value = card.id;
                 document.getElementById('cardName').value = card.name || '';
+                document.getElementById('cardBank').value = card.bank || '';
                 document.getElementById('cardDigits').value = card.digits || '';
                 document.getElementById('cardBillAmount').value = card.billAmount !== undefined ? card.billAmount : '';
                 document.getElementById('cardCreditLimit').value = card.creditLimit || '';
@@ -1869,6 +2366,7 @@
                 document.getElementById('cardModalTitle').innerHTML = '<i class="fa-solid fa-credit-card text-indigo-600 mr-1.5"></i> Add Credit Card & Monthly Bill';
                 document.getElementById('editCardId').value = '';
                 document.getElementById('cardName').value = '';
+                document.getElementById('cardBank').value = '';
                 document.getElementById('cardDigits').value = '';
                 document.getElementById('cardBillAmount').value = '';
                 document.getElementById('cardCreditLimit').value = '';
@@ -1888,7 +2386,8 @@
             e.preventDefault();
             const editId = document.getElementById('editCardId').value;
             const name = document.getElementById('cardName').value.trim();
-            const digits = document.getElementById('cardDigits').value.trim();
+            const bank = document.getElementById('cardBank').value.trim();
+            const digits = document.getElementById('cardDigits').value.trim() || '0000';
             const billAmount = parseFloat(document.getElementById('cardBillAmount').value);
             const creditLimit = parseFloat(document.getElementById('cardCreditLimit').value) || 0;
             const billMonth = document.getElementById('cardBillMonth').value;
@@ -1896,13 +2395,14 @@
             const statementDay = parseInt(document.getElementById('cardStatementDay').value, 10);
             const billStatus = document.getElementById('cardBillStatus').value;
 
-            if (!name || !digits || isNaN(billAmount) || billAmount < 0 || isNaN(statementDay)) {
-                showAlert('Validation Error', 'Please enter card details and a valid generated bill amount.', 'error');
+            if (!name || !bank || isNaN(billAmount) || billAmount < 0 || isNaN(statementDay)) {
+                showAlert('Validation Error', 'Please enter card name, bank, and a valid generated bill amount.', 'error');
                 return;
             }
 
             const cardPayload = {
                 name,
+                bank,
                 digits,
                 billAmount,
                 creditLimit,
@@ -1961,17 +2461,21 @@
             if (!card) return;
             const amount = parseFloat(card.billAmount) || 0;
             const monthLabel = `${MONTH_NAMES[card.billMonth] || card.billMonth || ''} ${card.billYear || ''}`.trim();
+            const today = new Date().toISOString().split('T')[0];
+            const cardTitle = card.bank ? `${card.bank} ${card.name}` : card.name;
 
             if (db) {
                 await db.collection('family_credit_cards').doc(cardId).update({ billStatus: 'paid' });
                 if (amount > 0) {
                     await db.collection('family_expenses').add({
-                        title: `${card.name} (•••• ${card.digits}) Bill - ${monthLabel}`,
+                        title: `${cardTitle} (•••• ${card.digits || '0000'}) Bill - ${monthLabel}`,
                         amount,
                         category: 'bills',
-                        date: new Date().toISOString().split('T')[0],
+                        date: today,
+                        paidDate: today,
+                        paymentMode: 'Credit Card Bill Pay',
                         status: 'paid',
-                        paidBy: 'Admin',
+                        paidBy: 'Vikash',
                         notes: `Credit Card Statement Paid (${monthLabel})`,
                         createdAt: new Date().toISOString()
                     });
@@ -1981,7 +2485,7 @@
                 renderCreditCards();
                 updateTopStats();
             }
-            showAlert('Bill Paid', `${card.name} bill of ₹${amount.toLocaleString('en-IN')} marked Paid & logged!`, 'success');
+            showAlert('Bill Paid', `${cardTitle} bill of ₹${amount.toLocaleString('en-IN')} marked Paid & logged!`, 'success');
         }
 
         function renderCreditCards() {
@@ -2013,8 +2517,8 @@
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
                                 <i class="fa-regular fa-calendar mr-1"></i> ${monthName} ${yearVal} Bill
                             </span>
-                            <h3 class="font-bold text-base mt-1.5 truncate">${card.name}</h3>
-                            <p class="text-xs font-mono text-slate-400">•••• •••• •••• ${card.digits}</p>
+                            <h3 class="font-bold text-base mt-1.5 truncate">${card.bank ? `${card.bank} - ` : ''}${card.name}</h3>
+                            <p class="text-xs font-mono text-slate-400">•••• •••• •••• ${card.digits || '0000'}</p>
                         </div>
                         <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${isPaid ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'}">
                             ${isPaid ? 'Paid' : 'Due'}
@@ -2077,7 +2581,7 @@
             }
         }
 
-        // --- 14. Loans & EMI Management ---
+        // --- 16. Loans & EMI Management ---
         function openLoanModal(loanId = null) {
             const modal = document.getElementById('loanModal');
             const defaultMonth = document.getElementById('headerMonthSelect').value;
@@ -2191,6 +2695,7 @@
             const emiAmt = parseFloat(loan.emiAmount) || 0;
             const newPaidCount = Math.min(loan.totalTenure || 999, (parseInt(loan.paidEmis, 10) || 0) + 1);
             const monthLabel = `${MONTH_NAMES[loan.activeMonth] || loan.activeMonth || ''} ${loan.activeYear || ''}`.trim();
+            const today = new Date().toISOString().split('T')[0];
 
             if (db) {
                 await db.collection('family_loans').doc(loanId).update({
@@ -2201,9 +2706,11 @@
                     title: `${loan.name} EMI (${newPaidCount}/${loan.totalTenure}) - ${monthLabel}`,
                     amount: emiAmt,
                     category: 'bills',
-                    date: new Date().toISOString().split('T')[0],
+                    date: today,
+                    paidDate: today,
+                    paymentMode: 'Auto-Debit / EMI',
                     status: 'paid',
-                    paidBy: 'Admin',
+                    paidBy: 'Vikash',
                     notes: `${loan.loanType} EMI Paid (${monthLabel})`,
                     createdAt: new Date().toISOString()
                 });
@@ -2321,7 +2828,7 @@
             `}).join('');
         }
 
-        // --- 15. Export & Reports Modal ---
+        // --- 17. Export & Reports Modal ---
         function openExportModal() {
             document.getElementById('exportMonthDropdown').value = document.getElementById('headerMonthSelect').value;
             document.getElementById('exportYearDropdown').value = document.getElementById('headerYearSelect').value;
@@ -2357,12 +2864,13 @@
             const { items, prefix } = getExportFilteredItems();
 
             let csvContent = "data:text/csv;charset=utf-8,";
-            csvContent += "Date,Category,Title,Amount (INR),Status,Paid By / Member,Notes\n";
+            csvContent += "Date,Category,Description,Amount (INR),Status,Paid By / Member,Paid Date,Payment Mode,UTR / Ref No,Notes\n";
 
             items.forEach(i => {
                 const catObj = familyCategories.find(c => c.id === i.category);
                 const catLabel = catObj ? catObj.label : i.category;
-                const row = `"${i.date}","${catLabel}","${i.title.replace(/"/g, '""')}","${i.amount}","${i.status}","${i.paidBy || ''}","${(i.notes||'').replace(/"/g, '""')}"`;
+                const statusLabel = i.status === 'paid' ? 'Paid / Settled' : 'Need Vikash to pay';
+                const row = `"${i.date}","${catLabel}","${i.title.replace(/"/g, '""')}","${i.amount}","${statusLabel}","${i.paidBy || ''}","${i.paidDate || ''}","${i.paymentMode || ''}","${i.utrNumber || ''}","${(i.notes || '').replace(/"/g, '""')}"`;
                 csvContent += row + "\n";
             });
 
@@ -2388,13 +2896,17 @@
             tbody.innerHTML = items.map(i => {
                 total += i.amount;
                 const catObj = familyCategories.find(c => c.id === i.category);
+                const payDetails = i.status === 'paid'
+                    ? `${i.paymentMode || 'Paid'}${i.utrNumber ? ` (UTR: ${i.utrNumber})` : ''}${i.paidDate ? ` on ${i.paidDate}` : ''}`
+                    : 'Need Vikash to pay';
                 return `
                     <tr>
                         <td class="border border-gray-300 p-2">${i.date}</td>
                         <td class="border border-gray-300 p-2">${catObj ? catObj.label : i.category}</td>
                         <td class="border border-gray-300 p-2">${i.title}</td>
                         <td class="border border-gray-300 p-2">${i.paidBy || 'Member'}</td>
-                        <td class="border border-gray-300 p-2 capitalize">${i.status}</td>
+                        <td class="border border-gray-300 p-2">${payDetails}</td>
+                        <td class="border border-gray-300 p-2">${i.status === 'paid' ? 'Paid' : 'Need Vikash to pay'}</td>
                         <td class="border border-gray-300 p-2 text-right">₹${i.amount.toLocaleString('en-IN')}</td>
                     </tr>
                 `;
@@ -2405,7 +2917,7 @@
             window.print();
         }
 
-        // --- 16. Admin Lock / Auth Security ---
+        // --- 18. Admin Lock / Auth Security ---
         function toggleAdminAuthModal() {
             if (isAdminUnlocked) {
                 isAdminUnlocked = false;
@@ -2419,6 +2931,7 @@
         function openAdminPinModal() {
             document.getElementById('adminPinInput').value = "";
             document.getElementById('adminPinModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('adminPinInput').focus(), 50);
         }
 
         function closeAdminPinModal() {
@@ -2444,7 +2957,6 @@
             const lockedNotice = document.getElementById('adminLockedNotice');
             const unlockedView = document.getElementById('adminUnlockedView');
 
-            // Admin-only KPI boxes & Navigation Tabs (Credit Cards + Loans & EMI)
             const kpiGrid = document.getElementById('kpiSummaryGrid');
             const kpiCardBox = document.getElementById('kpiCardDueBox');
             const kpiLoanBox = document.getElementById('kpiLoanEmiBox');
@@ -2463,7 +2975,6 @@
                 lockedNotice.classList.add('hidden');
                 unlockedView.classList.remove('hidden');
 
-                // Show Credit Card & Loan KPIs and Tabs in Admin Mode
                 if (kpiGrid) kpiGrid.className = "grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3";
                 if (kpiCardBox) kpiCardBox.classList.remove('hidden');
                 if (kpiLoanBox) kpiLoanBox.classList.remove('hidden');
@@ -2481,7 +2992,6 @@
                 lockedNotice.classList.remove('hidden');
                 unlockedView.classList.add('hidden');
 
-                // Hide Credit Card & Loan KPIs and Tabs in Family Mode
                 if (kpiGrid) kpiGrid.className = "grid grid-cols-2 gap-2 sm:gap-3";
                 if (kpiCardBox) kpiCardBox.classList.add('hidden');
                 if (kpiLoanBox) kpiLoanBox.classList.add('hidden');
@@ -2491,7 +3001,6 @@
                 if (mobTabCards) mobTabCards.classList.add('hidden');
                 if (mobTabLoans) mobTabLoans.classList.add('hidden');
 
-                // Redirect away if user locked Admin while viewing Credit Cards or Loans
                 if (currentActiveTab === 'creditCards' || currentActiveTab === 'loans') {
                     switchTab('addExpense');
                     return;
@@ -2503,7 +3012,7 @@
             renderLoans();
         }
 
-        // --- 17. Navigation Tab Switcher (Desktop & Mobile Bottom Bar) ---
+        // --- 19. Navigation Tab Switcher ---
         function switchTab(tabId) {
             if (!isAdminUnlocked && (tabId === 'creditCards' || tabId === 'loans')) {
                 openAdminPinModal();
@@ -2514,7 +3023,6 @@
             document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
             document.getElementById(`sec-${tabId}`).classList.remove('hidden');
 
-            // Desktop tab styling
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 const isHidden = btn.classList.contains('hidden');
                 btn.className = `tab-btn ${isHidden ? 'hidden ' : ''}flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 text-slate-600 hover:bg-slate-100 relative`;
@@ -2525,7 +3033,6 @@
                 activeDesktopBtn.className = `tab-btn ${isHidden ? 'hidden ' : ''}flex-1 py-2.5 px-3 rounded-lg text-xs font-semibold text-center transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow-sm relative`;
             }
 
-            // Mobile bottom bar styling
             document.querySelectorAll('.mob-tab-btn').forEach(btn => {
                 const isHidden = btn.classList.contains('hidden');
                 btn.className = `mob-tab-btn ${isHidden ? 'hidden ' : ''}relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-500 hover:text-slate-900`;
