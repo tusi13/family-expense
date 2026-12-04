@@ -7,7 +7,7 @@
     <meta property="og:title" content="Our Expense">
     <meta property="og:description" content="Real-time monthly family expense, credit card, and loan EMI tracker.">
     <link rel="apple-touch-icon" sizes="180x180" href="/icon-only.png?v=2">
-    <link rel="icon" type="image/png" href="/icon-only.png">
+    <link rel="icon" type="image/png" href="/icon-only.png?v=2">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
@@ -199,7 +199,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Add New Family Expense</h2>
-                            <p class="text-xs text-slate-500">Record an expense paid directly or request Vikash to pay.</p>
+                            <p class="text-xs text-slate-500">Select your name, enter the expense, and mark who paid or needs payment.</p>
                         </div>
                         <span class="self-start sm:self-auto shrink-0 px-2.5 py-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
                             Family Entry Form
@@ -261,7 +261,7 @@
                             <!-- Dynamic Family Member Selector -->
                             <div id="memberSelectorWrapper" class="p-3 rounded-xl bg-amber-100/60 border border-amber-200 transition-all">
                                 <label id="memberSelectLabel" class="block text-xs font-bold text-amber-900 mb-1.5">
-                                    <i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Added By (Family Member) *
+                                    <i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Select Your Name (Added By) *
                                 </label>
                                 <select id="expPaidBy" required class="w-full px-3.5 py-2 text-sm rounded-lg border border-amber-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none font-medium text-slate-800 transition"></select>
                             </div>
@@ -436,7 +436,7 @@
                                 <th class="py-3 px-3">Date</th>
                                 <th class="py-3 px-3">Category</th>
                                 <th class="py-3 px-3">Description & Payment Info</th>
-                                <th class="py-3 px-3">Member / Paid By</th>
+                                <th class="py-3 px-3">Added / Paid By</th>
                                 <th class="py-3 px-3 text-right">Amount</th>
                                 <th class="py-3 px-3 text-center">Status</th>
                                 <th class="py-3 px-3 text-center">Actions</th>
@@ -486,7 +486,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                         <div>
                             <h2 class="text-base font-bold text-slate-900">Recent Paid & Settled Bills (Active Month)</h2>
-                            <p class="text-xs text-slate-500">Click any settled item to view uploaded/pasted payment screenshot, UTR number, and payment date.</p>
+                            <p class="text-xs text-slate-500">Click any settled item to view who paid, uploaded/pasted payment screenshot, UTR number, and payment date.</p>
                         </div>
                         <span id="settledItemsBadge" class="self-start sm:self-auto px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-full border border-emerald-200">
                             0 Settled
@@ -744,8 +744,12 @@
                     <span id="detailModalDate" class="font-bold text-slate-800"></span>
                 </div>
                 <div>
-                    <span class="text-slate-500 block text-[11px]">Added / Paid By</span>
+                    <span class="text-slate-500 block text-[11px]">Added By</span>
                     <span id="detailModalMember" class="font-bold text-slate-800"></span>
+                </div>
+                <div id="detailModalPaidByRow" class="hidden">
+                    <span class="text-slate-500 block text-[11px]">Paid By</span>
+                    <span id="detailModalPaidBy" class="font-bold text-emerald-800"></span>
                 </div>
                 <div id="detailModalUpiRow" class="hidden">
                     <span class="text-slate-500 block text-[11px]">Shopkeeper UPI ID</span>
@@ -831,6 +835,11 @@
 
             <form onsubmit="confirmAdminSettleSubmit(event)" class="space-y-3.5">
                 <input type="hidden" id="settleExpenseId" value="">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Paid By (Who Paid) *</label>
+                    <select id="settlePaidBy" required class="w-full px-3 py-2 text-xs rounded-lg border border-emerald-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-slate-800"></select>
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -1134,7 +1143,7 @@
     <!-- Printable Statement Container -->
     <div id="printableStatement" class="hidden print-only p-8">
         <div class="text-center mb-6">
-            <h1 class="text-2xl font-bold">Family Expense Statement</h1>
+            <h1 class="text-2xl font-bold">Our Expense Statement</h1>
             <p id="printHeaderPeriod" class="text-sm text-gray-600"></p>
             <p class="text-xs text-gray-500">Generated on: <span id="printHeaderGenerated"></span></p>
         </div>
@@ -1144,7 +1153,7 @@
                     <th class="border border-gray-300 p-2">Date</th>
                     <th class="border border-gray-300 p-2">Category</th>
                     <th class="border border-gray-300 p-2">Description</th>
-                    <th class="border border-gray-300 p-2">Member / Paid By</th>
+                    <th class="border border-gray-300 p-2">Added / Paid By</th>
                     <th class="border border-gray-300 p-2">Payment Info / UTR</th>
                     <th class="border border-gray-300 p-2">Status</th>
                     <th class="border border-gray-300 p-2 text-right">Amount (₹)</th>
@@ -1219,6 +1228,15 @@
             const m = document.getElementById('headerMonthSelect').value;
             const y = document.getElementById('headerYearSelect').value;
             return `${y}-${m}`;
+        }
+
+        function getAddedByName(item) {
+            return item.addedBy || item.paidBy || 'Member';
+        }
+
+        function getPaidByName(item) {
+            if (item.status !== 'paid') return null;
+            return item.settledBy || item.paidBy || 'Vikash';
         }
 
         // --- 3. Initialization & Global Ctrl+V Clipboard Paste ---
@@ -1481,6 +1499,19 @@
                 expPaidBySelect.value = prevMember;
             }
 
+            const settlePaidBySelect = document.getElementById('settlePaidBy');
+            if (settlePaidBySelect) {
+                const prevSettleMember = settlePaidBySelect.value;
+                settlePaidBySelect.innerHTML = familyMembers.map(m =>
+                    `<option value="${m}">${m}</option>`
+                ).join('');
+                if (prevSettleMember && familyMembers.includes(prevSettleMember)) {
+                    settlePaidBySelect.value = prevSettleMember;
+                } else if (familyMembers.includes('Vikash')) {
+                    settlePaidBySelect.value = 'Vikash';
+                }
+            }
+
             const filterMemberSelect = document.getElementById('filterMember');
             const currentSelected = filterMemberSelect.value;
             filterMemberSelect.innerHTML = `<option value="ALL">All Members</option>` +
@@ -1551,7 +1582,7 @@
 
                 wrapper.className = "p-3 rounded-xl bg-emerald-100/70 border border-emerald-300 transition-all";
                 label.className = "block text-xs font-bold text-emerald-950 mb-1.5";
-                label.innerHTML = '<i class="fa-solid fa-hand-holding-dollar text-emerald-700 mr-1"></i> Paid By (Family Member) *';
+                label.innerHTML = '<i class="fa-solid fa-hand-holding-dollar text-emerald-700 mr-1"></i> Select Who Paid (Paid By) *';
                 select.className = "w-full px-3.5 py-2 text-sm rounded-lg border border-emerald-400 bg-white focus:ring-2 focus:ring-emerald-500 outline-none font-semibold text-slate-900 transition";
 
                 proofBox.classList.remove('hidden');
@@ -1564,7 +1595,7 @@
 
                 wrapper.className = "p-3 rounded-xl bg-amber-100/60 border border-amber-200 transition-all";
                 label.className = "block text-xs font-bold text-amber-900 mb-1.5";
-                label.innerHTML = '<i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Added By (Family Member) *';
+                label.innerHTML = '<i class="fa-solid fa-user-pen text-amber-700 mr-1"></i> Select Your Name (Added By) *';
                 select.className = "w-full px-3.5 py-2 text-sm rounded-lg border border-amber-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none font-medium text-slate-800 transition";
 
                 proofBox.classList.add('hidden');
@@ -1610,12 +1641,12 @@
             const categoryId = document.getElementById('expCategory').value;
             const date = document.getElementById('expDate').value;
             const statusRadio = document.querySelector('input[name="paymentStatus"]:checked').value;
-            const paidBy = document.getElementById('expPaidBy').value;
+            const selectedMember = document.getElementById('expPaidBy').value;
             const upiId = document.getElementById('expUpiId').value.trim();
             const notes = document.getElementById('expNotes').value.trim();
 
-            if (!title || isNaN(amount) || amount <= 0 || !paidBy) {
-                showAlert('Error', 'Please fill in all required fields accurately.', 'error');
+            if (!title || isNaN(amount) || amount <= 0 || !selectedMember) {
+                showAlert('Error', 'Please select your name and fill in all required fields accurately.', 'error');
                 return;
             }
 
@@ -1623,12 +1654,14 @@
             let paymentMode = null;
             let utrNumber = null;
             let paymentProofImage = null;
+            let settledBy = null;
 
             if (statusRadio === 'paid') {
                 paidDate = document.getElementById('expPaidDate').value || date;
                 paymentMode = document.getElementById('expPaymentMode').value || 'UPI';
                 utrNumber = document.getElementById('expUtrNumber').value.trim() || null;
                 paymentProofImage = attachedDirectProofBase64 || null;
+                settledBy = selectedMember;
             }
 
             const newExpense = {
@@ -1637,7 +1670,9 @@
                 category: categoryId,
                 date,
                 status: statusRadio,
-                paidBy,
+                addedBy: selectedMember,
+                paidBy: selectedMember,
+                settledBy,
                 paidDate,
                 paymentMode,
                 utrNumber,
@@ -1770,7 +1805,11 @@
             const monthFilter = document.getElementById('filterMonth').value;
 
             let filtered = expensesList.filter(item => {
-                if (memberFilter !== 'ALL' && item.paidBy !== memberFilter) return false;
+                if (memberFilter !== 'ALL') {
+                    const added = getAddedByName(item);
+                    const paid = getPaidByName(item);
+                    if (added !== memberFilter && paid !== memberFilter && item.paidBy !== memberFilter) return false;
+                }
                 if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
                 if (monthFilter && item.date && !item.date.startsWith(monthFilter)) return false;
                 return true;
@@ -1786,12 +1825,17 @@
             tbody.innerHTML = filtered.map(item => {
                 const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
                 const isPaid = item.status === 'paid';
+                const addedBy = getAddedByName(item);
+                const paidBy = getPaidByName(item);
                 const hasQr = Boolean(item.qrImage || item.upiId);
                 const hasProof = Boolean(item.paymentProofImage || item.utrNumber || item.paymentMode || item.paidDate);
 
                 const memberBadgeHTML = isPaid
-                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check mr-1 text-[10px]"></i> Paid by ${item.paidBy || 'Member'}</span>`
-                    : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1 text-[10px]"></i> Added by ${item.paidBy || 'Member'}</span>`;
+                    ? `<div class="space-y-1">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-circle-check mr-1 text-[10px]"></i> Paid by ${paidBy}</span>
+                        <div class="text-[10px] text-slate-500">Added by ${addedBy}</div>
+                       </div>`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1 text-[10px]"></i> Added by ${addedBy}</span>`;
 
                 return `
                     <tr onclick="openExpenseDetailModal('${item.id}')" class="hover:bg-slate-50/90 transition cursor-pointer">
@@ -1848,6 +1892,8 @@
             mobileContainer.innerHTML = filtered.map(item => {
                 const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
                 const isPaid = item.status === 'paid';
+                const addedBy = getAddedByName(item);
+                const paidBy = getPaidByName(item);
                 const hasQr = Boolean(item.qrImage || item.upiId);
                 const hasProof = Boolean(item.paymentProofImage || item.utrNumber || item.paymentMode);
 
@@ -1873,7 +1919,7 @@
                         ${isPaid && (item.paymentMode || item.utrNumber) ? `<p class="text-[10px] text-emerald-700 font-medium">${item.paymentMode || ''}${item.utrNumber ? ` • UTR: ${item.utrNumber}` : ''}</p>` : ''}
                         <div onclick="event.stopPropagation()" class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                                ${isPaid ? `Paid by ${item.paidBy || 'Member'}` : `${item.paidBy || 'Member'} • Need Vikash to pay`}
+                                ${isPaid ? `Paid by ${paidBy} (Added by ${addedBy})` : `Added by ${addedBy} • Need Vikash to pay`}
                             </span>
                             <div class="flex items-center gap-1.5">
                                 <button onclick="openExpenseDetailModal('${item.id}')" class="px-2.5 py-1 rounded bg-indigo-100 text-indigo-700 text-[11px] font-semibold">
@@ -1936,6 +1982,7 @@
             } else {
                 pendingAdminList.innerHTML = pendingList.map(item => {
                     const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
+                    const addedBy = getAddedByName(item);
                     const hasQr = Boolean(item.qrImage);
                     return `
                         <div onclick="openExpenseDetailModal('${item.id}')" class="bg-slate-50 hover:bg-white rounded-xl p-4 border border-slate-200 hover:border-indigo-300 transition cursor-pointer flex flex-col justify-between space-y-3 shadow-2xs">
@@ -1947,7 +1994,7 @@
                                     <span class="text-xs font-semibold text-slate-500">${item.date}</span>
                                 </div>
                                 <h4 class="font-bold text-slate-900 text-sm mt-2">${item.title}</h4>
-                                <p class="text-xs font-semibold text-amber-800 mt-1"><i class="fa-solid fa-user-tag"></i> Added by: <strong>${item.paidBy || 'Member'}</strong></p>
+                                <p class="text-xs font-semibold text-amber-800 mt-1"><i class="fa-solid fa-user-tag"></i> Added by: <strong>${addedBy}</strong></p>
                                 ${item.notes ? `<p class="text-[11px] text-slate-500 mt-1 line-clamp-2">${item.notes}</p>` : ''}
                                 <p class="text-lg font-extrabold text-slate-900 mt-1.5">₹${item.amount.toLocaleString('en-IN')}</p>
                             </div>
@@ -1976,6 +2023,8 @@
                 } else {
                     settledAdminList.innerHTML = settledMonthList.map(item => {
                         const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
+                        const addedBy = getAddedByName(item);
+                        const paidBy = getPaidByName(item);
                         const hasProofImg = Boolean(item.paymentProofImage);
                         return `
                             <div onclick="openExpenseDetailModal('${item.id}')" class="bg-emerald-50/40 hover:bg-white rounded-xl p-4 border border-emerald-200 transition cursor-pointer flex flex-col justify-between space-y-2.5">
@@ -1987,7 +2036,8 @@
                                         <span class="text-[11px] font-bold text-emerald-700">Paid: ${item.paidDate || item.date}</span>
                                     </div>
                                     <h4 class="font-bold text-slate-900 text-sm mt-2">${item.title}</h4>
-                                    <p class="text-xs text-slate-600 mt-0.5">Paid by: <strong>${item.paidBy || 'Member'}</strong> • ${item.paymentMode || 'Settled'}</p>
+                                    <p class="text-xs text-emerald-900 font-semibold mt-0.5">Paid by: <strong>${paidBy}</strong> • ${item.paymentMode || 'Settled'}</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Added by: <strong>${addedBy}</strong></p>
                                     ${item.utrNumber ? `<p class="text-[11px] font-mono text-slate-700 mt-0.5">UTR: ${item.utrNumber}</p>` : ''}
                                     <p class="text-base font-extrabold text-emerald-800 mt-1">₹${item.amount.toLocaleString('en-IN')}</p>
                                 </div>
@@ -2010,6 +2060,8 @@
 
             const catObj = familyCategories.find(c => c.id === item.category) || { label: item.category, icon: '🧾', color: 'slate' };
             const isPaid = item.status === 'paid';
+            const addedBy = getAddedByName(item);
+            const paidBy = getPaidByName(item);
 
             const catBadge = document.getElementById('detailModalCategoryBadge');
             catBadge.className = `px-2 py-0.5 text-[10px] font-bold rounded badge-color-${catObj.color} border`;
@@ -2022,7 +2074,15 @@
             document.getElementById('detailModalTitle').innerText = item.title;
             document.getElementById('detailModalAmount').innerText = `₹${item.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
             document.getElementById('detailModalDate').innerText = item.date || '-';
-            document.getElementById('detailModalMember').innerText = item.paidBy || 'Member';
+            document.getElementById('detailModalMember').innerText = addedBy;
+
+            const paidByRow = document.getElementById('detailModalPaidByRow');
+            if (isPaid && paidBy) {
+                document.getElementById('detailModalPaidBy').innerText = paidBy;
+                paidByRow.classList.remove('hidden');
+            } else {
+                paidByRow.classList.add('hidden');
+            }
 
             const upiRow = document.getElementById('detailModalUpiRow');
             if (item.upiId) {
@@ -2098,10 +2158,16 @@
             const item = expensesList.find(i => i.id === id);
             if (!item) return;
 
+            const addedBy = getAddedByName(item);
             document.getElementById('settleExpenseId').value = item.id;
             document.getElementById('settleModalItemTitle').innerText = item.title;
-            document.getElementById('settleModalItemMember').innerText = `Added by ${item.paidBy || 'Member'} • Bill Date: ${item.date}`;
+            document.getElementById('settleModalItemMember').innerText = `Added by ${addedBy} • Bill Date: ${item.date}`;
             document.getElementById('settleModalItemAmount').innerText = `₹${item.amount.toLocaleString('en-IN')}`;
+
+            const settlePaidBySelect = document.getElementById('settlePaidBy');
+            if (settlePaidBySelect && familyMembers.length > 0) {
+                settlePaidBySelect.value = familyMembers.includes('Vikash') ? 'Vikash' : familyMembers[0];
+            }
 
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('settlePaidDate').value = today;
@@ -2137,12 +2203,18 @@
             if (!isAdminUnlocked) return;
 
             const id = document.getElementById('settleExpenseId').value;
+            const existing = expensesList.find(i => i.id === id);
+            const addedBy = existing ? getAddedByName(existing) : 'Member';
+            const paidByName = document.getElementById('settlePaidBy').value || 'Vikash';
             const paidDate = document.getElementById('settlePaidDate').value || new Date().toISOString().split('T')[0];
             const paymentMode = document.getElementById('settlePaymentMode').value;
             const utrNumber = document.getElementById('settleUtrNumber').value.trim();
 
             const updatePayload = {
                 status: 'paid',
+                addedBy,
+                settledBy: paidByName,
+                paidBy: paidByName,
                 paidDate,
                 paymentMode,
                 utrNumber: utrNumber || null,
@@ -2155,13 +2227,12 @@
                 if (db) {
                     await db.collection('family_expenses').doc(id).update(updatePayload);
                 } else {
-                    const item = expensesList.find(i => i.id === id);
-                    if (item) Object.assign(item, updatePayload);
+                    if (existing) Object.assign(existing, updatePayload);
                     renderAllViews();
                 }
 
                 closeAdminSettleModal();
-                showAlert('Settled & Saved', 'Bill marked Paid with your payment details & proof!', 'success');
+                showAlert('Settled & Saved', `Bill marked Paid by ${paidByName}!`, 'success');
             } catch (err) {
                 console.error('Settle update error:', err);
                 showAlert('Error', 'Failed to update settlement details.', 'error');
@@ -2170,11 +2241,16 @@
 
         async function markExpenseUnpaid(id) {
             if (!isAdminUnlocked) return;
+            const existing = expensesList.find(i => i.id === id);
+            const revertPayload = {
+                status: 'pending',
+                paidBy: existing ? getAddedByName(existing) : 'Member',
+                settledBy: null
+            };
             if (db) {
-                await db.collection('family_expenses').doc(id).update({ status: 'pending' });
+                await db.collection('family_expenses').doc(id).update(revertPayload);
             } else {
-                const item = expensesList.find(i => i.id === id);
-                if (item) item.status = 'pending';
+                if (existing) Object.assign(existing, revertPayload);
                 renderAllViews();
             }
             showAlert('Updated', 'Expense reverted to Need Vikash to pay status.', 'info');
@@ -2210,9 +2286,10 @@
             targetList.forEach((item, idx) => {
                 const catObj = familyCategories.find(c => c.id === item.category);
                 const catName = catObj ? catObj.label : item.category;
+                const addedBy = getAddedByName(item);
                 totalPending += item.amount;
                 text += `${idx + 1}. *${item.title}* (${catName}) - ₹${item.amount.toLocaleString('en-IN')}`;
-                if (item.paidBy) text += ` [${item.paidBy}]`;
+                if (addedBy) text += ` [Added by ${addedBy}]`;
                 if (item.qrImage) text += ` 📷QR`;
                 text += `\n`;
             });
@@ -2477,6 +2554,8 @@
                         paidDate: today,
                         paymentMode: 'Credit Card Bill Pay',
                         status: 'paid',
+                        addedBy: 'Vikash',
+                        settledBy: 'Vikash',
                         paidBy: 'Vikash',
                         notes: `Credit Card Statement Paid (${monthLabel})`,
                         createdAt: new Date().toISOString()
@@ -2712,6 +2791,8 @@
                     paidDate: today,
                     paymentMode: 'Auto-Debit / EMI',
                     status: 'paid',
+                    addedBy: 'Vikash',
+                    settledBy: 'Vikash',
                     paidBy: 'Vikash',
                     notes: `${loan.loanType} EMI Paid (${monthLabel})`,
                     createdAt: new Date().toISOString()
@@ -2866,20 +2947,22 @@
             const { items, prefix } = getExportFilteredItems();
 
             let csvContent = "data:text/csv;charset=utf-8,";
-            csvContent += "Date,Category,Description,Amount (INR),Status,Paid By / Member,Paid Date,Payment Mode,UTR / Ref No,Notes\n";
+            csvContent += "Date,Category,Description,Amount (INR),Status,Added By,Paid By,Paid Date,Payment Mode,UTR / Ref No,Notes\n";
 
             items.forEach(i => {
                 const catObj = familyCategories.find(c => c.id === i.category);
                 const catLabel = catObj ? catObj.label : i.category;
                 const statusLabel = i.status === 'paid' ? 'Paid / Settled' : 'Need Vikash to pay';
-                const row = `"${i.date}","${catLabel}","${i.title.replace(/"/g, '""')}","${i.amount}","${statusLabel}","${i.paidBy || ''}","${i.paidDate || ''}","${i.paymentMode || ''}","${i.utrNumber || ''}","${(i.notes || '').replace(/"/g, '""')}"`;
+                const addedBy = getAddedByName(i);
+                const paidBy = getPaidByName(i) || '';
+                const row = `"${i.date}","${catLabel}","${i.title.replace(/"/g, '""')}","${i.amount}","${statusLabel}","${addedBy}","${paidBy}","${i.paidDate || ''}","${i.paymentMode || ''}","${i.utrNumber || ''}","${(i.notes || '').replace(/"/g, '""')}"`;
                 csvContent += row + "\n";
             });
 
             const encodedUri = encodeURI(csvContent);
             const link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `family_expense_report_${prefix}.csv`);
+            link.setAttribute("download", `our_expense_report_${prefix}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -2898,6 +2981,9 @@
             tbody.innerHTML = items.map(i => {
                 total += i.amount;
                 const catObj = familyCategories.find(c => c.id === i.category);
+                const addedBy = getAddedByName(i);
+                const paidBy = getPaidByName(i);
+                const memberText = i.status === 'paid' ? `Added: ${addedBy} • Paid: ${paidBy}` : `Added: ${addedBy}`;
                 const payDetails = i.status === 'paid'
                     ? `${i.paymentMode || 'Paid'}${i.utrNumber ? ` (UTR: ${i.utrNumber})` : ''}${i.paidDate ? ` on ${i.paidDate}` : ''}`
                     : 'Need Vikash to pay';
@@ -2906,7 +2992,7 @@
                         <td class="border border-gray-300 p-2">${i.date}</td>
                         <td class="border border-gray-300 p-2">${catObj ? catObj.label : i.category}</td>
                         <td class="border border-gray-300 p-2">${i.title}</td>
-                        <td class="border border-gray-300 p-2">${i.paidBy || 'Member'}</td>
+                        <td class="border border-gray-300 p-2">${memberText}</td>
                         <td class="border border-gray-300 p-2">${payDetails}</td>
                         <td class="border border-gray-300 p-2">${i.status === 'paid' ? 'Paid' : 'Need Vikash to pay'}</td>
                         <td class="border border-gray-300 p-2 text-right">₹${i.amount.toLocaleString('en-IN')}</td>
